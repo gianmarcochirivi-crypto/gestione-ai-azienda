@@ -172,7 +172,15 @@ td.best{background:var(--ok-soft);font-weight:700;border-radius:8px}
   td:first-child::before{content:""}
   td.best{padding-inline:8px}
 }
-@media print{.side,.btnrow,.filters{display:none}.shell{grid-template-columns:1fr}}
+.proto-banner{background:var(--warn-soft);border:1px solid var(--warn);color:var(--ink);border-radius:12px;padding:12px 14px;margin-bottom:16px;line-height:1.5;font-size:.93rem}
+.proto-banner button{margin-left:8px}
+@media print{
+  .side,.btnrow,.filters,.proto-banner,.internal,.internal-col,button,select,.choice{display:none!important}
+  .shell{grid-template-columns:1fr} main{max-width:none}
+  table{display:table;width:100%} thead{display:table-header-group} tbody{display:table-row-group}
+  tr{display:table-row} td,th{display:table-cell} td::before{content:""!important}
+  .card{box-shadow:none;border:0}
+}
 </style>
 </head>
 <body>
@@ -188,10 +196,12 @@ td.best{background:var(--ok-soft);font-weight:700;border-radius:8px}
       <button class="navbtn" data-page="allegato">🔥 Allegato II</button>
       <button class="navbtn" data-page="scadenze">⏰ Scadenze <span class="badge" id="badgeScad" hidden></span></button>
     </nav>
-    <div class="foot">Prototipo da provare: i clienti e i prezzi sono di esempio. Niente viene salvato: ricaricando la pagina si riparte da zero.</div>
+    <div class="foot">Prototipo: i dati sono salvati solo in questo browser. Clienti e prezzi iniziali sono di esempio.</div>
   </aside>
 
   <main>
+    <div class="proto-banner" role="note"><b>Prototipo:</b> i dati sono salvati <b>solo in questo browser</b> (questo telefono/computer), non su un server. Se cambi dispositivo o cancelli i dati del browser, non li ritrovi.
+    <button class="btn ghost small" id="btnResetDati" type="button">Ripristina esempi</button></div>
     <!-- ================= OGGI ================= -->
     <section class="page active" id="page-oggi">
       <h1 id="oggiTitolo">Cosa devo fare oggi</h1>
@@ -245,8 +255,11 @@ td.best{background:var(--ok-soft);font-weight:700;border-radius:8px}
                 <option value="split24000">Split 24.000 BTU inverter</option>
               </select></label>
             <label class="f">Quante unità interne?
-              <small>Per il dual/trial il prezzo macchina va poi corretto a mano.</small>
+              <small>Per dual/trial puoi scrivere sotto il prezzo macchina totale vero.</small>
               <select id="qUnita"><option>1</option><option>2</option><option>3</option></select></label>
+            <label class="f">Prezzo macchina totale € (facoltativo)
+              <small>Lascia vuoto per il calcolo automatico dal listino. Con 2–3 unità interne scrivi qui il prezzo totale del kit.</small>
+              <input type="number" id="qClimaPrezzo" min="0" step="1" placeholder="Automatico"></label>
           </div>
         </div>
       </div>
@@ -264,6 +277,15 @@ td.best{background:var(--ok-soft);font-weight:700;border-radius:8px}
             </select></label>
             <label class="f">Quanti<input type="number" id="cFlessQty" value="4" min="0" step="1"></label>
           </div>
+          <div class="row" style="margin-top:10px">
+            <label class="f">Secondo tipo (es. gas)<select id="cFless2Tipo">
+              <option value="flessGas" selected>Flessibile gas 1/2″</option>
+              <option value="fless12">Flessibile acqua 1/2″ F-F</option>
+              <option value="fless34">Flessibile acqua 3/4″ F-F</option>
+            </select></label>
+            <label class="f">Quanti<input type="number" id="cFless2Qty" value="1" min="0" step="1"></label>
+          </div>
+          <small>Puoi mettere insieme flessibili acqua e gas: usa le due righe.</small>
         </fieldset>
 
         <fieldset class="qbox"><legend>Quante e quali riduzioni idrauliche?</legend>
@@ -274,6 +296,14 @@ td.best{background:var(--ok-soft);font-weight:700;border-radius:8px}
               <option value="nipplo">Nipplo / manicotto 3/4″</option>
             </select></label>
             <label class="f">Quante<input type="number" id="cRidIdrQty" value="2" min="0" step="1"></label>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <label class="f">Secondo tipo<select id="cRidIdr2Tipo">
+              <option value="ridIdr2" selected>Riduzione 1″ → 3/4″</option>
+              <option value="ridIdr1">Riduzione 3/4″ → 1/2″</option>
+              <option value="nipplo">Nipplo / manicotto 3/4″</option>
+            </select></label>
+            <label class="f">Quante<input type="number" id="cRidIdr2Qty" value="0" min="0" step="1"></label>
           </div>
         </fieldset>
 
@@ -286,6 +316,14 @@ td.best{background:var(--ok-soft);font-weight:700;border-radius:8px}
             </select></label>
             <label class="f">Quante<input type="number" id="cRidGasQty" value="1" min="0" step="1"></label>
           </div>
+          <div class="row" style="margin-top:10px">
+            <label class="f">Secondo tipo<select id="cRidGas2Tipo">
+              <option value="valvolaGas" selected>Valvola gas a sfera 3/4″</option>
+              <option value="ridGas1">Riduzione gas 3/4″ → 1/2″</option>
+              <option value="ridGas2">Riduzione gas 1″ → 3/4″</option>
+            </select></label>
+            <label class="f">Quante<input type="number" id="cRidGas2Qty" value="0" min="0" step="1"></label>
+          </div>
         </fieldset>
 
         <div class="grid c2">
@@ -293,6 +331,8 @@ td.best{background:var(--ok-soft);font-weight:700;border-radius:8px}
           <label class="f">Kit sdoppiato scarico fumi (n. 1 di serie)<input type="number" id="cKit" value="1" min="0" step="1"></label>
           <label class="f">Tubo scarico fumi — metri<input type="number" id="cFumi" value="2" min="0" step="0.5"></label>
           <label class="f">Tubo scarico condensa — metri<input type="number" id="cCondensa" value="3" min="0" step="0.5"></label>
+          <label class="f">Dosatore polifosfati<input type="number" id="cDosatore" value="1" min="0" step="1"></label>
+          <label class="f">Cronotermostato<input type="number" id="cCrono" value="1" min="0" step="1"></label>
         </div>
         <p class="hint" style="margin:4px 0 0">Completati dal sistema: valvole di intercettazione, neutralizzatore condensa, guarnizioni e raccorderia minuta, smaltimento vecchia caldaia, dichiarazione di conformità e libretto.</p>
       </div>
@@ -324,15 +364,16 @@ td.best{background:var(--ok-soft);font-weight:700;border-radius:8px}
         <div class="row3">
           <label class="f">IVA<select id="qIva"><option value="10" selected>10% — ristrutturazione / manutenzione</option><option value="22">22% — ordinaria</option></select></label>
           <label class="f">Validità preventivo (giorni)<input type="number" id="qValidita" value="30" min="1" step="1"></label>
-          <label class="f">Sconto sul totale %<input type="number" id="qSconto" value="0" min="0" step="1"></label>
+          <label class="f">Sconto sul totale % (0–100)<input type="number" id="qSconto" value="0" min="0" max="100" step="1"></label>
         </div>
+        <p class="hint" style="margin:0"><b>Attenzione IVA 10%:</b> per caldaie e climatizzatori può avere limiti legati ai «beni significativi». Prima di inviare il preventivo, verifica l’aliquota corretta con il commercialista.</p>
       </div>
 
       <div class="card" aria-live="polite">
         <div class="step"><div class="no">4</div><h2>Preventivo calcolato</h2></div>
         <p class="hint">Per ogni pezzo vedi da quale fornitore conviene prenderlo. Al cliente va solo la copia pulita, senza costi e fornitori.</p>
         <div class="tablewrap"><table>
-          <thead><tr><th>Voce</th><th class="r">Qtà</th><th>Conviene da</th><th class="r">Costo</th><th class="r">Prezzo cliente</th></tr></thead>
+          <thead><tr><th>Voce</th><th class="r">Qtà</th><th class="internal-col">Conviene da</th><th class="r internal-col">Costo</th><th class="r">Prezzo cliente</th></tr></thead>
           <tbody id="quoteLines"></tbody>
         </table></div>
         <div class="totals" id="quoteTotals"></div>
@@ -345,7 +386,7 @@ td.best{background:var(--ok-soft);font-weight:700;border-radius:8px}
 
       <div class="card">
         <h2>Preventivi salvati</h2>
-        <p class="hint">Le bozze si aggiornano da sole quando cambiano i prezzi dei fornitori. Cambia lo stato quando il cliente risponde.</p>
+        <p class="hint">Le bozze si aggiornano da sole quando cambiano i prezzi dei fornitori. Appena un preventivo diventa “Inviato” o “Accettato”, totale e righe restano congelati e non cambiano più. Cambia lo stato quando il cliente risponde.</p>
         <div id="quoteList"></div>
       </div>
     </section>
@@ -400,6 +441,7 @@ td.best{background:var(--ok-soft);font-weight:700;border-radius:8px}
           <label class="f">Cliente<input id="aCliente" placeholder="Nome e cognome"></label>
           <label class="f">Telefono<input id="aTelefono" inputmode="tel" placeholder="333 0000000"></label>
           <label class="f">Indirizzo<input id="aIndirizzo" placeholder="Via, civico, comune"></label>
+          <label class="f">Tecnico<input id="aTecnico" placeholder="Es. Gianmarco" value="Gianmarco"><small>La sovrapposizione viene segnalata solo per lo stesso tecnico.</small></label>
           <label class="f">Tipo di intervento<select id="aTipo">
             <option>Manutenzione caldaia</option><option>Controllo fumi / Allegato II</option>
             <option>Installazione climatizzatore</option><option>Sostituzione caldaia</option>
@@ -475,11 +517,12 @@ td.best{background:var(--ok-soft);font-weight:700;border-radius:8px}
       </div>
       <div class="card">
         <div class="step"><div class="no">3</div><h2>Analisi di combustione</h2></div>
+        <p class="hint">I campi con * sono obbligatori: senza, il riepilogo risulta incompleto e non va trascritto sul rapporto ufficiale.</p>
         <div class="row3">
-          <label class="f">Temperatura fumi (°C)<input type="number" id="alTfumi" placeholder="Es. 62"></label>
-          <label class="f">O₂ nei fumi (%)<input type="number" id="alO2" step="0.1" placeholder="Es. 4,8"></label>
-          <label class="f">CO nei fumi (ppm)<input type="number" id="alCO" placeholder="Es. 45"></label>
-          <label class="f">Rendimento di combustione (%)<input type="number" id="alRend" step="0.1" placeholder="Es. 97,5"></label>
+          <label class="f">Temperatura fumi (°C) *<input type="number" id="alTfumi" placeholder="Es. 62"></label>
+          <label class="f">O₂ nei fumi (%) *<input type="number" id="alO2" step="0.1" placeholder="Es. 4,8"></label>
+          <label class="f">CO nei fumi (ppm) *<input type="number" id="alCO" placeholder="Es. 45"></label>
+          <label class="f">Rendimento di combustione (%) *<input type="number" id="alRend" step="0.1" placeholder="Es. 97,5"></label>
           <label class="f">Esito<select id="alEsito"><option>Positivo</option><option>Negativo — intervento necessario</option></select></label>
           <label class="f">Prossimo controllo<input type="date" id="alProssimo"></label>
         </div>
@@ -505,7 +548,22 @@ td.best{background:var(--ok-soft);font-weight:700;border-radius:8px}
         <button data-f="clima" aria-pressed="false">Solo climatizzatori / F-Gas</button>
       </div>
       <div class="card">
+        <h2>Nuova scadenza</h2>
+        <div class="grid c2">
+          <label class="f">Cliente<input id="sCliente" placeholder="Nome e cognome"></label>
+          <label class="f">Telefono<input id="sTelefono" inputmode="tel" placeholder="333 0000000"></label>
+          <label class="f">Impianto<input id="sImpianto" placeholder="Es. Caldaia 24 kW"></label>
+          <label class="f">Tipo di scadenza<input id="sTipo" placeholder="Es. Manutenzione annuale caldaia"></label>
+          <label class="f">Categoria<select id="sCat"><option value="caldaie">Caldaie</option><option value="clima">Climatizzatori / F-Gas</option></select></label>
+          <label class="f">Data scadenza<input type="date" id="sData"></label>
+          <label class="f">Si ripete ogni (mesi)<input type="number" id="sMesi" value="12" min="1" step="1"></label>
+        </div>
+        <div class="btnrow"><button class="btn" id="btnAddScad">Aggiungi scadenza</button></div>
+        <div class="notice warn" id="scadNotice" role="alert"></div>
+      </div>
+      <div class="card">
         <h2>Clienti da richiamare</h2>
+        <p class="hint">Dopo l’intervento premi “Fatto: ricalcola”: la scadenza si sposta in avanti dei mesi indicati. “Chiudi” la toglie dalla lista.</p>
         <p class="hint">Ordine: prima le più urgenti. Dopo la chiamata, fissa l’appuntamento in Agenda.</p>
         <div id="scadList"></div>
       </div>
@@ -551,7 +609,9 @@ var catalog = {
   staffe:{name:"Staffe unità esterna", unit:"kit", prices:[24,27,22], top:true},
   cavo:{name:"Cavo elettrico di collegamento", unit:"m", prices:[1.8,1.6,2]},
   pompaCondensa:{name:"Pompa condensa", unit:"pz", prices:[55,49,58]},
-  antivibranti:{name:"Supporti antivibranti", unit:"kit", prices:[9,10,8]}
+  antivibranti:{name:"Supporti antivibranti", unit:"kit", prices:[9,10,8]},
+  dosatore:{name:"Dosatore polifosfati", unit:"pz", prices:[42,38,45], top:true},
+  cronotermostato:{name:"Cronotermostato", unit:"pz", prices:[55,62,49], top:true}
 };
 
 var quotes = [
@@ -565,13 +625,14 @@ var quotes = [
 var quoteSeq = 3;
 
 function daysFromNow(d){ var t=new Date(); t.setHours(9,0,0,0); t.setDate(t.getDate()+d); return t; }
-function iso(d){ return d.toISOString().slice(0,10); }
+function iso(d){ /* data locale (Europe/Rome sul dispositivo), non UTC: niente giorno sbagliato dopo mezzanotte */
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 
 var appointments = [
-  {cliente:"Mario Rossi (esempio)", tel:"+393331112223", indirizzo:"Via Roma 10, Triggiano", tipo:"Manutenzione caldaia", data:iso(daysFromNow(0)), inizio:"09:00", fine:"10:00"},
-  {cliente:"Anna Greco (esempio)", tel:"+393334445556", indirizzo:"Via Bari 5, Capurso", tipo:"Installazione climatizzatore", data:iso(daysFromNow(0)), inizio:"11:00", fine:"13:00"},
-  {cliente:"Condominio Via Bari 22 (esempio)", tel:"+393337778889", indirizzo:"Via Bari 22, Triggiano", tipo:"Sopralluogo preventivo", data:iso(daysFromNow(1)), inizio:"09:30", fine:"10:30"},
-  {cliente:"Luca Bianchi (esempio)", tel:"+393330001112", indirizzo:"Via Lecce 3, Valenzano", tipo:"Controllo fumi / Allegato II", data:iso(daysFromNow(3)), inizio:"15:00", fine:"16:00"}
+  {cliente:"Mario Rossi (esempio)", tel:"+393331112223", indirizzo:"Via Roma 10, Triggiano", tipo:"Manutenzione caldaia", tecnico:"Gianmarco", data:iso(daysFromNow(0)), inizio:"09:00", fine:"10:00"},
+  {cliente:"Anna Greco (esempio)", tel:"+393334445556", indirizzo:"Via Bari 5, Capurso", tipo:"Installazione climatizzatore", tecnico:"Gianmarco", data:iso(daysFromNow(0)), inizio:"11:00", fine:"13:00"},
+  {cliente:"Condominio Via Bari 22 (esempio)", tel:"+393337778889", indirizzo:"Via Bari 22, Triggiano", tipo:"Sopralluogo preventivo", tecnico:"Gianmarco", data:iso(daysFromNow(1)), inizio:"09:30", fine:"10:30"},
+  {cliente:"Luca Bianchi (esempio)", tel:"+393330001112", indirizzo:"Via Lecce 3, Valenzano", tipo:"Controllo fumi / Allegato II", tecnico:"Gianmarco", data:iso(daysFromNow(3)), inizio:"15:00", fine:"16:00"}
 ];
 
 var invoices = [
@@ -594,7 +655,8 @@ var deadlines = [
 function $(id){ return document.getElementById(id); }
 function eur(v){ return v.toLocaleString("it-IT",{style:"currency",currency:"EUR"}); }
 function fmtDate(d){ return d.toLocaleDateString("it-IT",{weekday:"short",day:"numeric",month:"long",year:"numeric"}); }
-function num(id){ var v=parseFloat($(id).value); return isNaN(v)?0:v; }
+function clamp(v,min,max){ v=parseFloat(v); if(isNaN(v)) return min; if(v<min) return min; if(max!==undefined&&v>max) return max; return v; }
+function num(id){ return clamp($(id).value,0); }
 function esc(s){ return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
 function bestOf(key){
   var p=catalog[key].prices, bi=0;
@@ -602,6 +664,43 @@ function bestOf(key){
   return {price:p[bi], supplier:suppliers[bi], index:bi, worst:Math.max.apply(null,p)};
 }
 function showNotice(id,msg){ var n=$(id); n.innerHTML=msg; n.classList.add("show"); }
+/* ============ salvataggio nel browser (prototipo) ============ */
+var STORE_KEY="gestioneAiAziendaV2";
+function saveState(){
+  try{
+    var state={suppliers:suppliers, quoteSeq:quoteSeq,
+      prices:{}, quotes:quotes, appointments:appointments,
+      invoices:invoices.map(function(i){ var c=Object.assign({},i); if(c.scadenza) c.scadenza=iso(new Date(c.scadenza)); return c; }),
+      deadlines:deadlines.map(function(d){ var c=Object.assign({},d); c.data=iso(new Date(d.data)); return c; }),
+      lastUpdate:($("lastUpdate")?$("lastUpdate").value:"")};
+    Object.keys(catalog).forEach(function(k){ state.prices[k]=catalog[k].prices; });
+    localStorage.setItem(STORE_KEY, JSON.stringify(state));
+  }catch(e){}
+}
+function loadState(){
+  try{
+    var raw=localStorage.getItem(STORE_KEY); if(!raw) return false;
+    var st=JSON.parse(raw); if(!st) return false;
+    if(Array.isArray(st.suppliers)&&st.suppliers.length===3) suppliers=st.suppliers;
+    if(st.prices) Object.keys(st.prices).forEach(function(k){ if(catalog[k]&&Array.isArray(st.prices[k])) catalog[k].prices=st.prices[k].map(function(v){return clamp(v,0);}); });
+    if(Array.isArray(st.quotes)) quotes=st.quotes;
+    if(st.quoteSeq) quoteSeq=st.quoteSeq;
+    if(Array.isArray(st.appointments)) appointments=st.appointments;
+    if(Array.isArray(st.invoices)) invoices=st.invoices.map(function(i){ if(i.scadenza) i.scadenza=new Date(i.scadenza+"T09:00:00"); return i; });
+    if(Array.isArray(st.deadlines)) deadlines=st.deadlines.map(function(d){ d.data=new Date(d.data+"T09:00:00"); return d; });
+    if(st.lastUpdate) window.__savedLastUpdate=st.lastUpdate;
+    return true;
+  }catch(e){ return false; }
+}
+function freezeQuote(q){
+  if(q.stato!=="Bozza" && !q.frozen){
+    var c=computeQuoteRaw(q);
+    q.frozen={totale:c.totale, costoMat:c.costoMat, prezzoMat:c.prezzoMat, manodopera:c.manodopera,
+      extraTot:c.extraTot, imponibile:c.imponibile, scontoVal:c.scontoVal,
+      imponibileNetto:c.imponibileNetto, ivaVal:c.ivaVal, rows:c.rows};
+  }
+  if(q.stato==="Bozza") delete q.frozen;
+}
 function copyText(text, noticeId, okMsg){
   function done(){ showNotice(noticeId,"<b>Copiato.</b> "+okMsg); }
   if(navigator.clipboard && navigator.clipboard.writeText){
@@ -648,8 +747,13 @@ function currentQuoteData(){
   if(quoteType==="caldaia"){
     lines.push({key:$("qCaldaia").value, qty:1});
     lines.push({key:$("cFlessTipo").value, qty:num("cFlessQty")});
+    lines.push({key:$("cFless2Tipo").value, qty:num("cFless2Qty")});
     lines.push({key:$("cRidIdrTipo").value, qty:num("cRidIdrQty")});
+    lines.push({key:$("cRidIdr2Tipo").value, qty:num("cRidIdr2Qty")});
     lines.push({key:$("cRidGasTipo").value, qty:num("cRidGasQty")});
+    lines.push({key:$("cRidGas2Tipo").value, qty:num("cRidGas2Qty")});
+    lines.push({key:"dosatore", qty:num("cDosatore")});
+    lines.push({key:"cronotermostato", qty:num("cCrono")});
     lines.push({key:"defangatore", qty:num("cDefang")});
     lines.push({key:"kitSdoppiato", qty:num("cKit")});
     lines.push({key:"tuboFumi", qty:num("cFumi")});
@@ -660,7 +764,9 @@ function currentQuoteData(){
     extra.push({name:"Smaltimento vecchia caldaia, conformità e libretto", price:120});
   } else {
     var unita=parseInt($("qUnita").value,10)||1;
-    lines.push({key:$("qClima").value, qty:unita});
+    var prezzoMacchina=num("qClimaPrezzo");
+    lines.push(prezzoMacchina>0 ? {key:$("qClima").value, qty:unita, customTotal:prezzoMacchina}
+                                : {key:$("qClima").value, qty:unita});
     lines.push({key:"rame", qty:num("kRame")});
     lines.push({key:"canalina", qty:num("kCanalina")});
     lines.push({key:"tuboCondensa", qty:num("kCondensa")});
@@ -679,22 +785,25 @@ function currentQuoteData(){
     tipo: quoteType==="caldaia" ? "Sostituzione caldaia" : "Climatizzatore "+$("qClima").selectedOptions[0].text.replace("Split ",""),
     lines:lines, extra:extra,
     ore:num("qOre"), tariffa:num("qTariffa"), ricarico:num("qRicarico"),
-    iva:parseFloat($("qIva").value), sconto:num("qSconto"), validita:num("qValidita")||30
+    iva:parseFloat($("qIva").value), sconto:clamp($("qSconto").value,0,100), validita:Math.max(1,num("qValidita")||30)
   };
 }
 
-function computeQuote(q){
+function computeQuoteRaw(q){
   var costoMat=0, prezzoMat=0, rows=[];
+  var ricarico=clamp(q.ricarico,0), sconto=clamp(q.sconto,0,100);
   q.lines.forEach(function(l){
     var item=catalog[l.key], b=bestOf(l.key);
-    var costo=b.price*l.qty, prezzo=costo*(1+q.ricarico/100);
+    var qty=clamp(l.qty,0);
+    var costo=(l.customTotal!==undefined&&l.customTotal!==null)?clamp(l.customTotal,0):b.price*qty;
+    var prezzo=costo*(1+ricarico/100);
     costoMat+=costo; prezzoMat+=prezzo;
-    rows.push({name:item.name, qty:l.qty, unit:item.unit, supplier:b.supplier, costo:costo, prezzo:prezzo});
+    rows.push({name:item.name, qty:qty, unit:item.unit, supplier:(l.customTotal?"Prezzo inserito a mano":b.supplier), costo:costo, prezzo:prezzo});
   });
-  var manodopera=q.ore*q.tariffa;
-  var extraTot=q.extra.reduce(function(s,e){return s+e.price;},0);
+  var manodopera=clamp(q.ore,0)*clamp(q.tariffa,0);
+  var extraTot=q.extra.reduce(function(s,e){return s+clamp(e.price,0);},0);
   var imponibile=prezzoMat+manodopera+extraTot;
-  var scontoVal=imponibile*q.sconto/100;
+  var scontoVal=imponibile*sconto/100;
   var imponibileNetto=imponibile-scontoVal;
   var ivaVal=imponibileNetto*q.iva/100;
   return {rows:rows, costoMat:costoMat, prezzoMat:prezzoMat, manodopera:manodopera,
@@ -702,11 +811,15 @@ function computeQuote(q){
           imponibileNetto:imponibileNetto, ivaVal:ivaVal, totale:imponibileNetto+ivaVal};
 }
 
+function computeQuote(q){
+  if(q && q.frozen) return q.frozen; /* Inviato/Accettato: totale congelato, i prezzi fornitori non lo toccano */
+  return computeQuoteRaw(q);
+}
 function renderQuote(){
   var q=currentQuoteData(), c=computeQuote(q);
   var html=c.rows.map(function(r){
     return "<tr><td>"+esc(r.name)+"</td><td class='r num' data-label='Quantità'>"+r.qty+" "+esc(r.unit)+"</td><td data-label='Conviene da'>"+esc(r.supplier)+
-      "</td><td class='r num' data-label='Costo'>"+eur(r.costo)+"</td><td class='r num' data-label='Prezzo cliente'>"+eur(r.prezzo)+"</td></tr>";
+      "</td><td class='r num internal-col' data-label='Costo'>"+eur(r.costo)+"</td><td class='r num' data-label='Prezzo cliente'>"+eur(r.prezzo)+"</td></tr>";
   }).join("");
   html+="<tr><td>Manodopera squadra ("+q.ore+" h × "+eur(q.tariffa)+")</td><td class='r num' data-label='Quantità'>"+q.ore+" h</td><td data-label='Conviene da'>—</td><td class='r num' data-label='Costo'>—</td><td class='r num' data-label='Prezzo cliente'>"+eur(c.manodopera)+"</td></tr>";
   q.extra.forEach(function(e){
@@ -721,8 +834,9 @@ function renderQuote(){
   $("quoteTotals").innerHTML=t;
   return {q:q,c:c};
 }
-["qCliente","qIndirizzo","qCaldaia","qClima","qUnita","cFlessTipo","cFlessQty","cRidIdrTipo","cRidIdrQty",
- "cRidGasTipo","cRidGasQty","cDefang","cKit","cFumi","cCondensa","kRame","kCanalina","kCondensa","kCavo",
+["qCliente","qIndirizzo","qCaldaia","qClima","qUnita","qClimaPrezzo","cFlessTipo","cFlessQty","cFless2Tipo","cFless2Qty",
+ "cRidIdrTipo","cRidIdrQty","cRidIdr2Tipo","cRidIdr2Qty","cRidGasTipo","cRidGasQty","cRidGas2Tipo","cRidGas2Qty",
+ "cDefang","cKit","cFumi","cCondensa","cDosatore","cCrono","kRame","kCanalina","kCondensa","kCavo",
  "kStaffe","kFori","kPompa","kAntiv","qOre","qTariffa","qRicarico","qIva","qValidita","qSconto"]
  .forEach(function(id){ $(id).addEventListener("input",renderQuote); $(id).addEventListener("change",renderQuote); });
 
@@ -731,7 +845,7 @@ $("btnSalvaPrev").addEventListener("click",function(){
   quotes.unshift({id:quoteSeq++, cliente:r.q.cliente, tipo:r.q.tipo, stato:"Bozza",
     lines:r.q.lines, ore:r.q.ore, tariffa:r.q.tariffa, ricarico:r.q.ricarico,
     iva:r.q.iva, sconto:r.q.sconto, extra:r.q.extra});
-  renderQuoteList(); renderOggi(); renderFatture();
+  renderQuoteList(); renderOggi(); renderFatture(); saveState();
   showNotice("prevNotice","<b>Preventivo salvato in bozza</b> per "+esc(r.q.cliente)+", totale "+eur(r.c.totale)+
     ". Lo trovi qui sotto: quando lo invii al cliente, cambia lo stato in “Inviato”.");
 });
@@ -757,14 +871,15 @@ function renderQuoteList(){
     var opts=statiPrev.map(function(s){ return "<option"+(s===q.stato?" selected":"")+">"+s+"</option>"; }).join("");
     return "<div class='listitem'><div class='grow'><b>"+esc(q.cliente)+" — "+esc(q.tipo)+"</b>"+
       "<span>Totale <span class='num'>"+eur(c.totale)+"</span> IVA inclusa · costo materiali <span class='num'>"+eur(c.costoMat)+"</span>"+
-      (q.stato==="Bozza"?" · si aggiorna con i prezzi fornitori":"")+"</span></div>"+
+      (q.stato==="Bozza"?" · si aggiorna con i prezzi fornitori":" · totale congelato")+"</span></div>"+
       "<span class='pill "+pill+"'>"+esc(q.stato)+"</span>"+
       "<select data-quote='"+q.id+"' aria-label='Stato preventivo "+esc(q.cliente)+"'>"+opts+"</select></div>";
   }).join("");
   document.querySelectorAll("[data-quote]").forEach(function(sel){
     sel.addEventListener("change",function(){
       var q=quotes.filter(function(x){return x.id==sel.dataset.quote;})[0];
-      q.stato=sel.value; renderQuoteList(); renderOggi(); renderFatture();
+      q.stato=sel.value; freezeQuote(q);
+      renderQuoteList(); renderOggi(); renderFatture(); saveState();
     });
   });
 }
@@ -796,9 +911,9 @@ function renderSuppliers(){
       var v=parseFloat(inp.value); if(isNaN(v)||v<0) v=0;
       catalog[key].prices[i]=v;
       var bozze=quotes.filter(function(q){return q.stato==="Bozza";}).length;
-      renderSuppliers(); renderQuote(); renderQuoteList(); renderEmail();
+      renderSuppliers(); renderQuote(); renderQuoteList(); renderEmail(); saveState();
       showNotice("supNotice","<b>Prezzo aggiornato:</b> "+esc(catalog[key].name)+" da "+esc(suppliers[i])+" = "+eur(v)+
-        ". Preventivo in corso e "+bozze+" bozz"+(bozze===1?"a":"e")+" ricalcolati con i prezzi migliori.");
+        ". Preventivo in corso e "+bozze+" bozz"+(bozze===1?"a":"e")+" ricalcolati. Preventivi inviati/accettati invariati (totale congelato).");
     });
   });
 }
@@ -828,7 +943,7 @@ function renderEmail(){
     "[Nome azienda] — [telefono] — [email]";
   $("emailText").value=txt;
 }
-$("lastUpdate").addEventListener("change",renderEmail);
+$("lastUpdate").addEventListener("change",function(){ renderEmail(); renderOggi(); saveState(); });
 $("btnRigeneraEmail").addEventListener("click",function(){
   renderEmail();
   showNotice("emailNotice","<b>Email rigenerata</b> con l’elenco aggiornato dei componenti più acquistati.");
@@ -854,7 +969,7 @@ function renderAgenda(){
     var d=new Date(a.data+"T09:00:00");
     var isToday=a.data===iso(new Date());
     return "<div class='listitem'><div class='grow'><b>"+esc(a.cliente)+" — "+esc(a.tipo)+"</b>"+
-      "<span>"+fmtDate(d)+" · "+a.inizio+"–"+a.fine+" · "+esc(a.indirizzo)+"</span></div>"+
+      "<span>"+fmtDate(d)+" · "+a.inizio+"–"+a.fine+" · "+esc(a.indirizzo)+" · Tecnico: "+esc(a.tecnico||"Da assegnare")+"</span></div>"+
       (isToday?"<span class='pill warn'>Oggi</span>":"")+
       (a.tel?"<a class='btn ghost small' href='tel:"+esc(a.tel)+"'>Chiama</a>":"")+"</div>";
   }).join("");
@@ -868,19 +983,21 @@ $("btnAddApp").addEventListener("click",function(){
   if(fine<=inizio){
     showNotice("agendaNotice","<b>Orari da correggere:</b> l’ora di fine deve essere dopo quella di inizio."); return;
   }
+  var tecnico=$("aTecnico").value.trim()||"Da assegnare";
   var clash=appointments.filter(function(a){
-    return a.data===data && inizio<a.fine && fine>a.inizio;
+    return a.data===data && inizio<a.fine && fine>a.inizio &&
+      String(a.tecnico||"Da assegnare").trim().toLowerCase()===tecnico.toLowerCase();
   });
   if(clash.length){
     showNotice("agendaNotice","<b>⚠ Sovrapposizione:</b> "+esc(clash[0].cliente)+" ("+esc(clash[0].tipo)+
-      ") è già fissato "+clash[0].inizio+"–"+clash[0].fine+" quel giorno. Sposta uno dei due appuntamenti: questo non è stato salvato.");
+      ") è già fissato "+clash[0].inizio+"–"+clash[0].fine+" quel giorno per lo stesso tecnico ("+esc(tecnico)+"). Sposta uno dei due appuntamenti: questo non è stato salvato.");
     return;
   }
   appointments.push({cliente:cliente, tel:$("aTelefono").value.replace(/\s/g,""),
     indirizzo:$("aIndirizzo").value.trim()||"Indirizzo da confermare",
-    tipo:$("aTipo").value, data:data, inizio:inizio, fine:fine});
+    tipo:$("aTipo").value, tecnico:tecnico, data:data, inizio:inizio, fine:fine});
   $("agendaNotice").classList.remove("show");
-  renderAgenda(); renderOggi();
+  renderAgenda(); renderOggi(); saveState();
   showNotice("agendaNotice","<b>Appuntamento aggiunto:</b> "+esc(cliente)+", "+fmtDate(new Date(data+"T09:00:00"))+" "+inizio+"–"+fine+".");
 });
 
@@ -921,22 +1038,33 @@ function renderFatture(){
   document.querySelectorAll("[data-inv]").forEach(function(sel){
     sel.addEventListener("change",function(){
       invoices[+sel.dataset.inv].stato=sel.value;
-      renderFatture(); renderOggi();
+      renderFatture(); renderOggi(); saveState();
     });
   });
 
   var accettati=quotes.filter(function(q){return q.stato==="Accettato";});
   $("fattDaPrev").innerHTML=accettati.length
-    ? accettati.map(function(q){ return "<option value='"+q.id+"'>"+esc(q.cliente)+" — "+esc(q.tipo)+" ("+eur(computeQuote(q).totale)+")</option>"; }).join("")
+    ? accettati.map(function(q){
+        var gia=invoices.filter(function(i){return i.quoteId===q.id;})[0];
+        return "<option value='"+q.id+"'>"+esc(q.cliente)+" — "+esc(q.tipo)+" ("+eur(computeQuote(q).totale)+")"+(gia?" — fattura già creata: "+esc(gia.n):"")+"</option>";
+      }).join("")
     : "<option value=''>Nessun preventivo accettato</option>";
 }
 $("btnFattDaPrev").addEventListener("click",function(){
   var id=parseInt($("fattDaPrev").value,10);
   var q=quotes.filter(function(x){return x.id===id;})[0];
   if(!q){ showNotice("fattNotice","<b>Nessun preventivo accettato:</b> prima segna un preventivo come “Accettato” nella sezione Preventivi."); return; }
-  var n="2026/"+String(42+invoices.length-4).padStart(3,"0");
-  invoices.unshift({n:n, cliente:q.cliente, desc:q.tipo, totale:computeQuote(q).totale, stato:"Da emettere"});
-  renderFatture(); renderOggi();
+  var gia=invoices.filter(function(i){return i.quoteId===q.id;})[0];
+  if(gia){ showNotice("fattNotice","<b>Fattura già esistente:</b> per questo preventivo c’è già la fattura "+esc(gia.n)+". Non ne creo una seconda."); return; }
+  freezeQuote(q);
+  var anno=new Date().getFullYear(), maxSeq=0;
+  invoices.forEach(function(i){
+    var m=String(i.n).match(/^(\d{4})\/(\d+)$/);
+    if(m && +m[1]===anno) maxSeq=Math.max(maxSeq,+m[2]);
+  });
+  var n=anno+"/"+String(maxSeq+1).padStart(3,"0");
+  invoices.unshift({n:n, cliente:q.cliente, desc:q.tipo, totale:computeQuote(q).totale, stato:"Da emettere", quoteId:q.id});
+  renderFatture(); renderOggi(); saveState();
   showNotice("fattNotice","<b>Fattura "+n+" creata</b> per "+esc(q.cliente)+", "+eur(computeQuote(q).totale)+
     " IVA inclusa. È in stato “Da emettere”: emettila dal tuo programma di fatturazione elettronica e poi aggiorna lo stato qui.");
 });
@@ -949,40 +1077,54 @@ function renderAllegato(){
   if(!$("alCliente").value.trim()) missing.push("cliente");
   if(!$("alMatricola").value.trim()) missing.push("matricola caldaia");
   if(!$("alTecnico").value.trim()) missing.push("nome del tecnico");
+  if(!$("alTfumi").value) missing.push("temperatura fumi");
+  if(!$("alO2").value) missing.push("O₂ nei fumi");
+  if(!$("alCO").value) missing.push("CO nei fumi");
   if(!$("alRend").value) missing.push("rendimento di combustione");
-  var txt="ALLEGATO II — RAPPORTO DI CONTROLLO DI EFFICIENZA ENERGETICA (riepilogo)\n\n"+
+  var negativo=$("alEsito").value.indexOf("Negativo")===0;
+  var txt=(missing.length?"⚠ BOZZA INCOMPLETA — mancano: "+missing.join(", ")+". Non trascrivere sul rapporto ufficiale.\n\n":"")+
+    "ALLEGATO II — RAPPORTO DI CONTROLLO DI EFFICIENZA ENERGETICA (riepilogo)\n\n"+
     "Cliente: "+$("alCliente").value+"\nIndirizzo impianto: "+$("alIndirizzo").value+
-    "\nGeneratore: "+$("alModello").value+" — matricola "+($("alMatricola").value||"—")+
+    "\nGeneratore: "+$("alModello").value+" — matricola "+($("alMatricola").value||"MANCANTE")+
     "\nPotenza termica utile: "+$("alPotenza").value+" kW — combustibile: "+$("alComb").value+
     "\nData controllo: "+($("alData").value?fmtDate(new Date($("alData").value+"T09:00:00")):"—")+
-    " — tecnico: "+($("alTecnico").value||"—")+"\n\nVerifiche eseguite con esito positivo:\n"+
+    " — tecnico: "+($("alTecnico").value||"MANCANTE")+"\n\n"+
+    (negativo?"Verifiche eseguite — ESITO COMPLESSIVO NEGATIVO, intervento necessario:\n":"Verifiche eseguite con esito positivo:\n")+
     (checks.length?checks.map(function(c){return "✓ "+c;}).join("\n"):"(nessuna spuntata)")+
-    "\n\nAnalisi di combustione:\n• Temperatura fumi: "+($("alTfumi").value||"—")+" °C"+
-    "\n• O₂: "+($("alO2").value||"—")+" %  • CO: "+($("alCO").value||"—")+" ppm"+
-    "\n• Rendimento di combustione: "+($("alRend").value||"—")+" %"+
+    "\n\nAnalisi di combustione:\n• Temperatura fumi: "+($("alTfumi").value||"MANCANTE")+" °C"+
+    "\n• O₂: "+($("alO2").value||"MANCANTE")+" %  • CO: "+($("alCO").value||"MANCANTE")+" ppm"+
+    "\n• Rendimento di combustione: "+($("alRend").value||"MANCANTE")+" %"+
     "\n\nEsito: "+$("alEsito").value+
     ($("alNote").value.trim()?"\nNote/prescrizioni: "+$("alNote").value.trim():"")+
     "\nProssimo controllo entro: "+($("alProssimo").value?fmtDate(new Date($("alProssimo").value+"T09:00:00")):"da fissare");
   $("alOut").value=txt;
+  $("alNotice").className="notice show "+(missing.length||negativo?"bad":"ok");
   if(missing.length){
-    showNotice("alNotice","<b>Quasi pronto:</b> mancano ancora "+missing.join(", ")+
-      ". Il riepilogo è generato lo stesso, ma completali prima di trascriverlo sul rapporto ufficiale.");
+    $("alNotice").innerHTML="<b>Riepilogo incompleto:</b> mancano "+missing.join(", ")+
+      ". Completa i campi obbligatori prima di trascriverlo sul rapporto ufficiale.";
+  } else if(negativo){
+    $("alNotice").innerHTML="<b>Esito negativo — intervento necessario.</b> Il riepilogo lo riporta chiaramente: indica nelle note cosa va sistemato e avvisa il cliente.";
   } else {
-    showNotice("alNotice","<b>Riepilogo completo.</b> Copialo sul rapporto ufficiale / portale e consegna la copia al cliente.");
+    $("alNotice").innerHTML="<b>Riepilogo completo.</b> Copialo sul rapporto ufficiale / portale e consegna la copia al cliente.";
   }
   return txt;
 }
 $("btnAllegato").addEventListener("click",renderAllegato);
 $("btnCopiaAllegato").addEventListener("click",function(){
-  var txt=$("alOut").value||renderAllegato();
+  var txt=renderAllegato();
   copyText(txt,"alNotice","Riepilogo copiato, pronto da incollare.");
 });
 
 /* ============ scadenze ============ */
 var scadFilter="tutte";
-function daysUntil(d){ return Math.ceil((d-new Date())/86400000); }
+function daysUntil(d){
+  var a=new Date(d); a.setHours(0,0,0,0);
+  var b=new Date(); b.setHours(0,0,0,0);
+  return Math.round((a-b)/86400000);
+}
+function openDeadlines(){ return deadlines.filter(function(s){return !s.chiusa;}); }
 function renderScadenze(){
-  var list=deadlines.slice().sort(function(a,b){return a.data-b.data;}).filter(function(s){
+  var list=openDeadlines().slice().sort(function(a,b){return a.data-b.data;}).filter(function(s){
     var dd=daysUntil(s.data);
     if(scadFilter==="scadute") return dd<0;
     if(scadFilter==="30") return dd<=30;
@@ -992,15 +1134,46 @@ function renderScadenze(){
   });
   if(!list.length){ $("scadList").innerHTML="<p class='empty'>Nessuna scadenza in questo filtro. Ottimo lavoro.</p>"; return; }
   $("scadList").innerHTML=list.map(function(s){
+    var idx=deadlines.indexOf(s);
     var dd=daysUntil(s.data);
     var pill=dd<0?"bad":dd<=30?"warn":"ok";
     var label=dd<0?"Scaduta da "+Math.abs(dd)+" giorni":dd===0?"Scade oggi":"Tra "+dd+" giorni";
     return "<div class='listitem'><div class='grow'><b>"+esc(s.cliente)+" — "+esc(s.tipo)+"</b>"+
-      "<span>"+esc(s.impianto)+" · "+fmtDate(s.data)+"</span></div>"+
+      "<span>"+esc(s.impianto)+" · "+fmtDate(s.data)+" · si ripete ogni "+(s.mesi||12)+" mesi</span></div>"+
       "<span class='pill "+pill+"'>"+label+"</span>"+
-      "<a class='btn ghost small' href='tel:"+esc(s.tel)+"'>Chiama cliente</a></div>";
+      "<a class='btn ghost small' href='tel:"+esc(s.tel)+"'>Chiama cliente</a>"+
+      "<button class='btn ghost small' data-scad-done='"+idx+"'>Fatto: ricalcola</button>"+
+      "<button class='btn ghost small' data-scad-close='"+idx+"'>Chiudi</button></div>";
   }).join("");
+  bindScadButtons();
 }
+function bindScadButtons(){
+  document.querySelectorAll("[data-scad-done]").forEach(function(b){
+    b.addEventListener("click",function(){
+      var s=deadlines[+b.dataset.scadDone]; if(!s) return;
+      s.data=addMonths(new Date(), s.mesi||12); s.data.setHours(9,0,0,0);
+      renderScadenze(); renderOggi(); saveState();
+      showNotice("scadNotice","<b>Intervento registrato:</b> prossima scadenza per "+esc(s.cliente)+" il "+fmtDate(s.data)+".");
+    });
+  });
+  document.querySelectorAll("[data-scad-close]").forEach(function(b){
+    b.addEventListener("click",function(){
+      var s=deadlines[+b.dataset.scadClose]; if(!s) return;
+      s.chiusa=true; renderScadenze(); renderOggi(); saveState();
+      showNotice("scadNotice","<b>Scadenza chiusa</b> per "+esc(s.cliente)+": non comparirà più nella lista.");
+    });
+  });
+}
+$("btnAddScad").addEventListener("click",function(){
+  var cliente=$("sCliente").value.trim(), data=$("sData").value;
+  if(!cliente||!data){ showNotice("scadNotice","<b>Manca qualcosa:</b> servono almeno cliente e data di scadenza."); return; }
+  deadlines.push({cliente:cliente, tel:$("sTelefono").value.replace(/\s/g,""),
+    impianto:$("sImpianto").value.trim()||"Impianto da definire",
+    tipo:$("sTipo").value.trim()||"Manutenzione", cat:$("sCat").value,
+    data:new Date(data+"T09:00:00"), mesi:Math.max(1,Math.round(num("sMesi")||12))});
+  renderScadenze(); renderOggi(); saveState();
+  showNotice("scadNotice","<b>Scadenza aggiunta</b> per "+esc(cliente)+".");
+});
 document.querySelectorAll("#scadFilters button").forEach(function(b){
   b.addEventListener("click",function(){
     scadFilter=b.dataset.f;
@@ -1015,8 +1188,8 @@ document.querySelectorAll("#scadFilters button").forEach(function(b){
 function renderOggi(){
   var today=iso(new Date());
   var appOggi=appointments.filter(function(a){return a.data===today;});
-  var scad30=deadlines.filter(function(s){return daysUntil(s.data)<=30;});
-  var scadute=deadlines.filter(function(s){return daysUntil(s.data)<0;});
+  var scad30=openDeadlines().filter(function(s){return daysUntil(s.data)<=30;});
+  var scadute=openDeadlines().filter(function(s){return daysUntil(s.data)<0;});
   var prevAttesa=quotes.filter(function(q){return q.stato==="Inviato";});
   var fattDaEmettere=invoices.filter(function(i){return i.stato==="Da emettere";});
   var fattScadute=invoices.filter(function(i){return i.stato==="Emessa"&&i.scadenza&&i.scadenza<new Date();});
@@ -1032,7 +1205,7 @@ function renderOggi(){
   });
 
   var tasks=[];
-  deadlines.slice().sort(function(a,b){return a.data-b.data;}).forEach(function(s){
+  openDeadlines().slice().sort(function(a,b){return a.data-b.data;}).forEach(function(s){
     var dd=daysUntil(s.data);
     if(dd<=30) tasks.push({urgent:dd<0, title:(dd<0?"Scaduta: ":"In scadenza: ")+s.tipo+" — "+s.cliente,
       sub:s.impianto+" · "+fmtDate(s.data), page:"scadenze", tel:s.tel});
@@ -1071,7 +1244,7 @@ function renderOggi(){
     .sort(function(a,b){return a.inizio.localeCompare(b.inizio);})
     .map(function(a){
       return "<div class='listitem'><div class='grow'><b>"+a.inizio+"–"+a.fine+" · "+esc(a.cliente)+"</b>"+
-        "<span>"+esc(a.tipo)+" · "+esc(a.indirizzo)+"</span></div>"+
+        "<span>"+esc(a.tipo)+" · "+esc(a.indirizzo)+" · Tecnico: "+esc(a.tecnico||"Da assegnare")+"</span></div>"+
         (a.tel?"<a class='btn ghost small' href='tel:"+esc(a.tel)+"'>Chiama</a>":"")+"</div>";
     }).join("")
     :"<p class='empty'>Nessun intervento fissato per oggi.</p>";
@@ -1084,18 +1257,33 @@ function renderOggi(){
 [0,1,2].forEach(function(i){
   $("supName"+i).addEventListener("change",function(){
     suppliers[i]=$("supName"+i).value.trim()||("Fornitore "+(i+1));
-    renderSuppliers(); renderQuote(); renderQuoteList(); renderEmail();
+    renderSuppliers(); renderQuote(); renderQuoteList(); renderEmail(); saveState();
   });
 });
 
 /* ============ avvio ============ */
+loadState();
+quotes.forEach(freezeQuote); /* inviati/accettati già presenti: totale congelato da subito */
+document.querySelectorAll("input[type=number]").forEach(function(inp){
+  inp.addEventListener("change",function(){
+    var v=parseFloat(inp.value); if(isNaN(v)) return;
+    var min=inp.min!==""?parseFloat(inp.min):0;
+    var max=inp.max!==""?parseFloat(inp.max):undefined;
+    inp.value=clamp(v,min,max);
+  });
+});
+$("btnResetDati").addEventListener("click",function(){
+  try{ localStorage.removeItem(STORE_KEY); }catch(e){}
+  location.reload();
+});
 $("aData").value=iso(new Date());
+$("sData").value=iso(addMonths(new Date(),12));
 $("alData").value=iso(new Date());
 $("alProssimo").value=iso(addMonths(new Date(),12));
 var lastUp=addMonths(new Date(),-5); lastUp.setDate(lastUp.getDate()-20);
-$("lastUpdate").value=iso(lastUp);
+$("lastUpdate").value=window.__savedLastUpdate||iso(lastUp);
 renderQuote(); renderQuoteList(); renderSuppliers(); renderEmail();
-renderAgenda(); renderFatture(); renderScadenze(); renderOggi();
+renderAgenda(); renderFatture(); renderScadenze(); renderOggi(); saveState();
 </script>
 </body>
 </html>
