@@ -122,6 +122,12 @@ td.best{background:var(--ok-soft);font-weight:700;border-radius:8px}
 .totals .line{display:flex;justify-content:space-between;gap:14px;padding:5px 0}
 .totals .line.grand{font-size:1.25rem;font-weight:800;border-top:1px solid var(--line);margin-top:8px;padding-top:12px}
 .totals .line.internal{color:var(--muted);font-size:.9rem}
+body.role-segretaria .internal,body.role-segretaria .internal-col,body.role-segretaria .internal-field{display:none!important}
+.rolebar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.rolebar select{padding:8px;border-radius:8px}
+.clientresult{width:100%;text-align:left;cursor:pointer}
+.sheetgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:820px){.sheetgrid{grid-template-columns:1fr}}
 .listitem{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
 .listitem:first-of-type{border-top:0}
 .listitem .grow{flex:1;min-width:200px}
@@ -189,8 +195,9 @@ td.best{background:var(--ok-soft);font-weight:700;border-radius:8px}
     <div class="brand">Gestione AI azienda<small>Preventivi · Agenda · Fatture · Scadenze</small></div>
     <nav id="nav" aria-label="Sezioni">
       <button class="navbtn" data-page="oggi" aria-current="page">🏠 Oggi <span class="badge" id="badgeOggi" hidden></span></button>
+      <button class="navbtn" data-page="clienti">👥 Clienti</button>
       <button class="navbtn" data-page="preventivi">📋 Preventivi</button>
-      <button class="navbtn" data-page="fornitori">🏭 Fornitori</button>
+      <button class="navbtn" id="navFornitori" data-page="fornitori">🏭 Fornitori</button>
       <button class="navbtn" data-page="agenda">🗓️ Agenda</button>
       <button class="navbtn" data-page="fatture">🧾 Fatture</button>
       <button class="navbtn" data-page="allegato">🔥 Allegato II</button>
@@ -201,7 +208,10 @@ td.best{background:var(--ok-soft);font-weight:700;border-radius:8px}
 
   <main>
     <div class="proto-banner" role="note"><b>Prototipo:</b> i dati sono salvati <b>solo in questo browser</b> (questo telefono/computer), non su un server. Se cambi dispositivo o cancelli i dati del browser, non li ritrovi.
-    <button class="btn ghost small" id="btnResetDati" type="button">Ripristina esempi</button></div>
+    <button class="btn ghost small" id="btnResetDati" type="button">Ripristina esempi</button>
+    <div class="rolebar"><label><b>Ruolo (demo, senza password):</b>
+    <select id="ruoloSel" aria-label="Ruolo demo"><option value="tecnico">Tecnico / amministratore — vede tutto</option><option value="segretaria">Segretaria — niente margini e costi interni</option></select></label>
+    <span>Il login vero con password richiede il server.</span></div></div>
     <!-- ================= OGGI ================= -->
     <section class="page active" id="page-oggi">
       <h1 id="oggiTitolo">Cosa devo fare oggi</h1>
@@ -217,6 +227,18 @@ td.best{background:var(--ok-soft);font-weight:700;border-radius:8px}
         <p class="hint">Se un intervento si sposta, aggiornalo in Agenda: il sistema segnala le sovrapposizioni.</p>
         <div id="oggiAgenda"></div>
       </div>
+    </section>
+
+    <!-- ================= CLIENTI ================= -->
+    <section class="page" id="page-clienti">
+      <h1>Ricerca cliente</h1>
+      <p class="lede">Cerca per nome, cognome, codice fiscale o telefono: si apre la scheda completa con impianti e contratti, preventivi, appuntamenti, fatture, scadenze e storico messaggi.</p>
+      <div class="card">
+        <label class="f">Cerca cliente<input id="clientSearch" type="search" placeholder="Es. Greco, Rossi, codice fiscale, 333…" autocomplete="off"></label>
+        <p class="hint">Prova: Greco · Bari 22 · 333444 · il codice fiscale di esempio nella scheda.</p>
+        <div id="clientResults"></div>
+      </div>
+      <div id="clientDetail"></div>
     </section>
 
     <!-- ================= PREVENTIVI ================= -->
@@ -358,8 +380,8 @@ td.best{background:var(--ok-soft);font-weight:700;border-radius:8px}
         <p class="hint">Tieni largo sui tempi: includi anche il tempo d’ufficio per conformità, libretto e F-Gas, non solo l’installazione.</p>
         <div class="row3">
           <label class="f">Ore di lavoro (2 persone)<input type="number" id="qOre" value="12" min="0" step="0.5"></label>
-          <label class="f">Tariffa oraria squadra €<input type="number" id="qTariffa" value="55" min="0" step="1"></label>
-          <label class="f">Ricarico sui materiali %<input type="number" id="qRicarico" value="25" min="0" step="1"></label>
+          <label class="f internal-field">Tariffa oraria squadra €<input type="number" id="qTariffa" value="55" min="0" step="1"></label>
+          <label class="f internal-field">Ricarico sui materiali %<input type="number" id="qRicarico" value="25" min="0" step="1"></label>
         </div>
         <div class="row3">
           <label class="f">IVA<select id="qIva"><option value="10" selected>10% — ristrutturazione / manutenzione</option><option value="22">22% — ordinaria</option></select></label>
@@ -614,6 +636,26 @@ var catalog = {
   cronotermostato:{name:"Cronotermostato", unit:"pz", prices:[55,62,49], top:true}
 };
 
+var clients = [
+  {nome:"Mario Rossi (esempio)", cf:"RSSMRA80A01A662X (esempio)", tel:"+393331112223", indirizzo:"Via Roma 10, Triggiano",
+   impianti:["Caldaia Hermann Saunier Duval 24 kW"], contratti:["Manutenzione annuale caldaia"],
+   messaggi:[{canale:"WhatsApp", testo:"(esempio) Confermo manutenzione, va bene la mattina.", quando:"da collegare"}]},
+  {nome:"Anna Greco (esempio)", cf:"GRCNNA85B02A662Y (esempio)", tel:"+393334445556", indirizzo:"Via Bari 5, Capurso",
+   impianti:["Climatizzatore split 12.000 BTU R32"], contratti:["Manutenzione climatizzatore"],
+   messaggi:[{canale:"Email", testo:"(esempio) Preventivo accettato, grazie.", quando:"da collegare"}]},
+  {nome:"Condominio Via Bari 22 (esempio)", cf:"CF/PIVA condominio (esempio)", tel:"+393337778889", indirizzo:"Via Bari 22, Triggiano",
+   impianti:["Centrale termica condominiale"], contratti:["Manutenzione + Allegato II centrale termica"],
+   messaggi:[{canale:"Email", testo:"(esempio) In attesa delibera assemblea sul preventivo.", quando:"da collegare"}]},
+  {nome:"Luca Bianchi (esempio)", cf:"BNCLCU90C03A662Z (esempio)", tel:"+393330001112", indirizzo:"Via Lecce 3, Valenzano",
+   impianti:["Caldaia a condensazione 28 kW"], contratti:["Controllo fumi / Allegato II"],
+   messaggi:[]},
+  {nome:"Studio dentistico (esempio)", cf:"PIVA studio (esempio)", tel:"+393339990001", indirizzo:"Da definire",
+   impianti:["VRV/VRF — carica da verificare F-Gas"], contratti:["Verifica perdite F-Gas"], messaggi:[]},
+  {nome:"Bar Centrale (esempio)", cf:"PIVA bar (esempio)", tel:"+393335554443", indirizzo:"Da definire",
+   impianti:["Climatizzatore 24.000 BTU"], contratti:["Manutenzione climatizzatore"], messaggi:[]}
+];
+var ruolo = "tecnico";
+
 var quotes = [
   {id:1, cliente:"Condominio Via Bari 22 (esempio)", tipo:"Sostituzione caldaia", stato:"Inviato",
    lines:[{key:"caldaia24",qty:1},{key:"defangatore",qty:1},{key:"kitSdoppiato",qty:1},{key:"fless34",qty:4},{key:"tuboFumi",qty:2},{key:"tuboCondensa",qty:3}],
@@ -669,7 +711,7 @@ var STORE_KEY="gestioneAiAziendaV2";
 function saveState(){
   try{
     var state={suppliers:suppliers, quoteSeq:quoteSeq,
-      prices:{}, quotes:quotes, appointments:appointments,
+      prices:{}, quotes:quotes, clients:clients, ruolo:ruolo, appointments:appointments,
       invoices:invoices.map(function(i){ var c=Object.assign({},i); if(c.scadenza) c.scadenza=iso(new Date(c.scadenza)); return c; }),
       deadlines:deadlines.map(function(d){ var c=Object.assign({},d); c.data=iso(new Date(d.data)); return c; }),
       lastUpdate:($("lastUpdate")?$("lastUpdate").value:"")};
@@ -684,6 +726,8 @@ function loadState(){
     if(Array.isArray(st.suppliers)&&st.suppliers.length===3) suppliers=st.suppliers;
     if(st.prices) Object.keys(st.prices).forEach(function(k){ if(catalog[k]&&Array.isArray(st.prices[k])) catalog[k].prices=st.prices[k].map(function(v){return clamp(v,0);}); });
     if(Array.isArray(st.quotes)) quotes=st.quotes;
+    if(Array.isArray(st.clients)&&st.clients.length) clients=st.clients;
+    if(st.ruolo==="segretaria"||st.ruolo==="tecnico") ruolo=st.ruolo;
     if(st.quoteSeq) quoteSeq=st.quoteSeq;
     if(Array.isArray(st.appointments)) appointments=st.appointments;
     if(Array.isArray(st.invoices)) invoices=st.invoices.map(function(i){ if(i.scadenza) i.scadenza=new Date(i.scadenza+"T09:00:00"); return i; });
@@ -818,12 +862,12 @@ function computeQuote(q){
 function renderQuote(){
   var q=currentQuoteData(), c=computeQuote(q);
   var html=c.rows.map(function(r){
-    return "<tr><td>"+esc(r.name)+"</td><td class='r num' data-label='Quantità'>"+r.qty+" "+esc(r.unit)+"</td><td data-label='Conviene da'>"+esc(r.supplier)+
+    return "<tr><td>"+esc(r.name)+"</td><td class='r num' data-label='Quantità'>"+r.qty+" "+esc(r.unit)+"</td><td class='internal-col' data-label='Conviene da'>"+esc(r.supplier)+
       "</td><td class='r num internal-col' data-label='Costo'>"+eur(r.costo)+"</td><td class='r num' data-label='Prezzo cliente'>"+eur(r.prezzo)+"</td></tr>";
   }).join("");
-  html+="<tr><td>Manodopera squadra ("+q.ore+" h × "+eur(q.tariffa)+")</td><td class='r num' data-label='Quantità'>"+q.ore+" h</td><td data-label='Conviene da'>—</td><td class='r num' data-label='Costo'>—</td><td class='r num' data-label='Prezzo cliente'>"+eur(c.manodopera)+"</td></tr>";
+  html+="<tr><td>Manodopera squadra ("+q.ore+" h<span class='internal'> × "+eur(q.tariffa)+"</span>)</td><td class='r num' data-label='Quantità'>"+q.ore+" h</td><td class='internal-col' data-label='Conviene da'>—</td><td class='r num internal-col' data-label='Costo'>—</td><td class='r num' data-label='Prezzo cliente'>"+eur(c.manodopera)+"</td></tr>";
   q.extra.forEach(function(e){
-    html+="<tr><td>"+esc(e.name)+"</td><td class='r num' data-label='Quantità'>1</td><td data-label='Conviene da'>—</td><td class='r num' data-label='Costo'>—</td><td class='r num' data-label='Prezzo cliente'>"+eur(e.price)+"</td></tr>";
+    html+="<tr><td>"+esc(e.name)+"</td><td class='r num' data-label='Quantità'>1</td><td class='internal-col' data-label='Conviene da'>—</td><td class='r num internal-col' data-label='Costo'>—</td><td class='r num' data-label='Prezzo cliente'>"+eur(e.price)+"</td></tr>";
   });
   $("quoteLines").innerHTML=html;
   var t="<div class='line internal'><span>Costo materiali (interno, non mostrare al cliente)</span><span class='num'>"+eur(c.costoMat)+"</span></div>";
@@ -845,7 +889,7 @@ $("btnSalvaPrev").addEventListener("click",function(){
   quotes.unshift({id:quoteSeq++, cliente:r.q.cliente, tipo:r.q.tipo, stato:"Bozza",
     lines:r.q.lines, ore:r.q.ore, tariffa:r.q.tariffa, ricarico:r.q.ricarico,
     iva:r.q.iva, sconto:r.q.sconto, extra:r.q.extra});
-  renderQuoteList(); renderOggi(); renderFatture(); saveState();
+  renderQuoteList(); renderOggi(); renderFatture(); renderClienti(); saveState();
   showNotice("prevNotice","<b>Preventivo salvato in bozza</b> per "+esc(r.q.cliente)+", totale "+eur(r.c.totale)+
     ". Lo trovi qui sotto: quando lo invii al cliente, cambia lo stato in “Inviato”.");
 });
@@ -870,7 +914,7 @@ function renderQuoteList(){
     var pill=q.stato==="Accettato"?"ok":q.stato==="Rifiutato"?"bad":q.stato==="Inviato"?"warn":"grey";
     var opts=statiPrev.map(function(s){ return "<option"+(s===q.stato?" selected":"")+">"+s+"</option>"; }).join("");
     return "<div class='listitem'><div class='grow'><b>"+esc(q.cliente)+" — "+esc(q.tipo)+"</b>"+
-      "<span>Totale <span class='num'>"+eur(c.totale)+"</span> IVA inclusa · costo materiali <span class='num'>"+eur(c.costoMat)+"</span>"+
+      "<span>Totale <span class='num'>"+eur(c.totale)+"</span> IVA inclusa<span class='internal'> · costo materiali <span class='num'>"+eur(c.costoMat)+"</span></span>"+
       (q.stato==="Bozza"?" · si aggiorna con i prezzi fornitori":" · totale congelato")+"</span></div>"+
       "<span class='pill "+pill+"'>"+esc(q.stato)+"</span>"+
       "<select data-quote='"+q.id+"' aria-label='Stato preventivo "+esc(q.cliente)+"'>"+opts+"</select></div>";
@@ -879,7 +923,7 @@ function renderQuoteList(){
     sel.addEventListener("change",function(){
       var q=quotes.filter(function(x){return x.id==sel.dataset.quote;})[0];
       q.stato=sel.value; freezeQuote(q);
-      renderQuoteList(); renderOggi(); renderFatture(); saveState();
+      renderQuoteList(); renderOggi(); renderFatture(); renderClienti(); saveState();
     });
   });
 }
@@ -1261,6 +1305,86 @@ function renderOggi(){
   });
 });
 
+
+/* ============ clienti: ricerca generale e scheda completa ============ */
+function normTxt(x){ return String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,""); }
+function clientIndex(){
+  var map={};
+  function ensure(nome){
+    var k=normTxt(nome); if(!k) return null;
+    if(!map[k]) map[k]={nome:nome,cf:"",tel:"",indirizzo:"",impianti:[],contratti:[],messaggi:[]};
+    return map[k];
+  }
+  clients.forEach(function(c){ var m=ensure(c.nome); m.cf=c.cf||""; m.tel=c.tel||""; m.indirizzo=c.indirizzo||"";
+    m.impianti=(c.impianti||[]).slice(); m.contratti=(c.contratti||[]).slice(); m.messaggi=(c.messaggi||[]).slice(); });
+  quotes.forEach(function(q){ ensure(q.cliente); });
+  appointments.forEach(function(a){ var m=ensure(a.cliente); if(m&&!m.tel)m.tel=a.tel||""; if(m&&!m.indirizzo)m.indirizzo=a.indirizzo||""; });
+  invoices.forEach(function(i){ ensure(i.cliente); });
+  deadlines.forEach(function(d){ var m=ensure(d.cliente); if(m&&!m.tel)m.tel=d.tel||"";
+    if(m&&d.impianto&&m.impianti.indexOf(d.impianto)<0)m.impianti.push(d.impianto); });
+  return Object.keys(map).map(function(k){return map[k];}).sort(function(a,b){return a.nome.localeCompare(b.nome);});
+}
+var selectedClient="";
+function listOrEmpty(items,fmt){
+  return items.length?items.map(fmt).join(""):"<p class='empty'>Nessuno registrato.</p>";
+}
+function renderClientDetail(nome){
+  selectedClient=nome||"";
+  var box=$("clientDetail"); if(!nome){ box.innerHTML=""; return; }
+  var c=clientIndex().filter(function(x){return x.nome===nome;})[0]; if(!c){ box.innerHTML=""; return; }
+  var qs=quotes.filter(function(q){return q.cliente===nome;});
+  var aps=appointments.filter(function(a){return a.cliente===nome;});
+  var invs=invoices.filter(function(i){return i.cliente===nome;});
+  var scs=deadlines.filter(function(d){return d.cliente===nome;});
+  function prevGroup(stato,titolo){
+    var g=qs.filter(function(q){return q.stato===stato;});
+    return "<h3>"+titolo+" ("+g.length+")</h3>"+listOrEmpty(g,function(q){
+      return "<div class='listitem'><div class='grow'><b>"+esc(q.tipo)+"</b><span>Totale "+eur(computeQuote(q).totale)+" IVA inclusa</span></div><span class='pill grey'>"+esc(q.stato)+"</span></div>";});
+  }
+  box.innerHTML="<div class='card'><h2>Scheda cliente — "+esc(c.nome)+"</h2>"+
+    "<p class='hint'>Codice fiscale: "+esc(c.cf||"da inserire")+" · Telefono: "+esc(c.tel||"da inserire")+" · Indirizzo: "+esc(c.indirizzo||"da inserire")+"</p>"+
+    (c.tel?"<div class='btnrow'><a class='btn ghost small' href='tel:"+esc(c.tel)+"'>Chiama</a></div>":"")+
+    "<div class='sheetgrid'><div><h3>Impianti</h3>"+listOrEmpty(c.impianti,function(x){return "<div class='listitem'><div class='grow'><b>"+esc(x)+"</b></div></div>";})+
+    "<h3>Contratti / servizi in corso</h3>"+listOrEmpty(c.contratti,function(x){return "<div class='listitem'><div class='grow'><b>"+esc(x)+"</b></div></div>";})+
+    "<h3>Scadenze manutenzione</h3>"+listOrEmpty(scs,function(d){return "<div class='listitem'><div class='grow'><b>"+esc(d.tipo)+"</b><span>"+esc(d.impianto)+" · "+fmtDate(d.data)+"</span></div></div>";})+
+    "</div><div>"+prevGroup("Bozza","Preventivi in sospeso (bozze)")+prevGroup("Inviato","Preventivi in sospeso (inviati)")+
+    prevGroup("Accettato","Preventivi accettati")+prevGroup("Rifiutato","Preventivi rifiutati")+
+    "<h3>Appuntamenti</h3>"+listOrEmpty(aps,function(a){return "<div class='listitem'><div class='grow'><b>"+esc(a.data)+" "+esc(a.inizio)+"–"+esc(a.fine)+" · "+esc(a.tipo)+"</b><span>"+esc(a.indirizzo||"")+" · Tecnico: "+esc(a.tecnico||"Da assegnare")+"</span></div></div>";})+
+    "<h3>Fatture</h3>"+listOrEmpty(invs,function(i){return "<div class='listitem'><div class='grow'><b>Fattura "+esc(i.n)+" — "+esc(i.desc)+"</b><span>"+eur(invoiceTotal(i))+"</span></div><span class='pill grey'>"+esc(i.stato)+"</span></div>";})+
+    "</div></div>"+
+    "<h3>Storico messaggi (email / WhatsApp)</h3>"+
+    (c.messaggi.length?listOrEmpty(c.messaggi,function(m){return "<div class='listitem'><div class='grow'><b>"+esc(m.canale)+"</b><span>"+esc(m.testo)+"</span></div></div>";})
+      :"<p class='empty'>Nessun messaggio registrato. Il collegamento vero Gmail/WhatsApp richiede server e numero aziendale: vedi proposta in TASK.md.</p>")+
+    "<p class='hint'>Proposte di nuovo appuntamento da email/WhatsApp, accettazione segretaria/tecnico e conferma sullo stesso canale: attivi solo dopo server + Gmail/WhatsApp Business approvati.</p></div>";
+}
+function renderClienti(){
+  var q=normTxt($("clientSearch").value);
+  var all=clientIndex();
+  var found=q?all.filter(function(c){
+    return normTxt(c.nome).indexOf(q)>=0||normTxt(c.cf).indexOf(q)>=0||normTxt(c.tel).indexOf(q)>=0;
+  }):all;
+  $("clientResults").innerHTML=found.length?found.map(function(c){
+    return "<button type='button' class='listitem clientresult' data-client='"+esc(c.nome)+"'><div class='grow'><b>"+esc(c.nome)+"</b><span>"+
+      esc(c.cf||"CF da inserire")+" · "+esc(c.tel||"telefono da inserire")+" · "+esc(c.indirizzo||"")+"</span></div><span class='pill grey'>Apri scheda</span></button>";
+  }).join(""):"<p class='empty'>Nessun cliente trovato con questa ricerca.</p>";
+  document.querySelectorAll("[data-client]").forEach(function(b){
+    b.addEventListener("click",function(){ renderClientDetail(b.dataset.client); });
+  });
+  if(selectedClient) renderClientDetail(selectedClient);
+}
+$("clientSearch").addEventListener("input",renderClienti);
+
+/* ============ ruolo demo segretaria/tecnico ============ */
+function applyRole(){
+  document.body.classList.toggle("role-segretaria", ruolo==="segretaria");
+  $("ruoloSel").value=ruolo;
+  $("navFornitori").style.display = ruolo==="segretaria" ? "none" : "";
+  if(ruolo==="segretaria" && $("page-fornitori").classList.contains("active")) go("oggi");
+}
+$("ruoloSel").addEventListener("change",function(){
+  ruolo=$("ruoloSel").value; applyRole(); saveState();
+});
+
 /* ============ avvio ============ */
 loadState();
 quotes.forEach(freezeQuote); /* inviati/accettati già presenti: totale congelato da subito */
@@ -1283,7 +1407,7 @@ $("alProssimo").value=iso(addMonths(new Date(),12));
 var lastUp=addMonths(new Date(),-5); lastUp.setDate(lastUp.getDate()-20);
 $("lastUpdate").value=window.__savedLastUpdate||iso(lastUp);
 renderQuote(); renderQuoteList(); renderSuppliers(); renderEmail();
-renderAgenda(); renderFatture(); renderScadenze(); renderOggi(); saveState();
+renderAgenda(); renderFatture(); renderScadenze(); renderOggi(); renderClienti(); applyRole(); saveState();
 </script>
 </body>
 </html>

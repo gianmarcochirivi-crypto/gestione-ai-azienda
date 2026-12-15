@@ -38,3 +38,9 @@ Per ogni requisito indicate se è presente, parziale o assente, citando file e f
 Prima di proporre modifiche, presentate i risultati e le correzioni suggerite. Se preparate una modifica, fatelo solo in un branch separato e aprite una draft pull request: non modificate direttamente `main`, non unite la PR e non approvate niente al posto di Gianmarco. ChatGPT la esaminerà e chiederà al proprietario conferma prima di applicare, rivedere o unire le modifiche.
 
 Usate solo dati di prova. Non inviate email o messaggi reali, non emettete fatture reali e non eseguite acquisti, attivazioni o operazioni su servizi esterni senza approvazione esplicita di Gianmarco, con costi e mantenimento dichiarati prima. Non mostrate mai i costi interni o il margine al cliente. Prima di consegnare, provate il percorso completo e riferite modifiche, prove ed eventuali residui.
+
+## Eseguito da Muse il 2026-12-15 (su istruzione diretta di Gianmarco)
+- Punto 2 (ricerca cliente e scheda completa): **fatto nel prototipo** — ricerca per nome/cognome/codice fiscale/telefono, scheda con impianti, contratti, preventivi in sospeso/accettati/rifiutati, appuntamenti, fatture, scadenze, storico messaggi placeholder.
+- Punto 4 (login): **demo ruoli fatta** — segretaria senza margini/costi interni/fornitori, tecnico vede tutto. Login vero con password solo con server.
+- Punti 1, 3, 5 (server, Gmail/WhatsApp, invio email vero): **proposta pronta in `PROPOSTA-SERVER.md`** con soluzione, costi (~80–100 €/anno server) e cosa serve. Nessuna spesa/attivazione senza approvazione esplicita di Gianmarco.
+- Regola per Muse nei controlli programmati: se in questo file ci sono comandi per Muse eseguibili entro lo scopo approvato, Muse li esegue direttamente e riferisce; limiti invariati (niente spese, email/messaggi/fatture reali o attivazioni esterne senza approvazione e costi dichiarati; mai costi interni al cliente). Le regole PR valgono per le altre AI.
