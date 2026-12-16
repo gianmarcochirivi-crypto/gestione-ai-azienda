@@ -56,3 +56,16 @@ Gianmarco ha approvato A–H il 2026-12-16 con ordine F-D-G-E-B1-H e preparazion
 - **A Supabase vs server: confronto scritto pronto, in attesa scelta** — `CONFRONTO-SERVER-SUPABASE.md` (costi listini 16/12/2026, GDPR/backup/login/manutenzione). Nessun account/acquisto/migrazione.
 - **B secondo tempo API WhatsApp: preparazione pronta, in attesa sì** — costi e requisiti in `PREPARAZIONE-WHATSAPP-GMAIL.md`. Nessuna attivazione.
 - **C Gmail sola lettura: preparazione pronta, in attesa sì** — costi/autorizzazioni in `PREPARAZIONE-WHATSAPP-GMAIL.md`. Nessun collegamento a Gmail reale.
+
+## Correzione 10 bug audit — 2026-12-16 (approvata da Gianmarco, su main)
+1. Segretaria non raggiunge più Fornitori/costi da «Oggi» né via navigazione diretta.
+2. «Ripristina esempi» solo tecnico, con conferma chiara di cancellazione.
+3. Validazione backup profonda (righe preventivi, prezzi numerici, date reali, sconto/IVA, fatture/scadenze) prima di sovrascrivere.
+4. PDF con byte WinAnsi e offset in byte: accenti/€ corretti, righe lunghe mandate a capo. Apertura/render reali verificati (pdfinfo/pdftotext/pdftoppm).
+5. WhatsApp propone solo appuntamenti futuri; prefisso Italia corretto anche per numeri nazionali che iniziano per 39.
+6. «Segna come inviata oggi» salva subito.
+7. Prezzo fornitore vuoto/negativo/non valido bloccato con messaggio, prezzo precedente invariato.
+8. Totale fattura congelato alla creazione, non cambia se il preventivo torna Bozza.
+9. Allegato II: intervalli plausibili temperatura fumi/O₂/CO/rendimento/potenza con messaggi di correzione.
+10. Aggiunta mesi con clamp fine mese (31 agosto + 6 mesi = fine febbraio).
+Prove: suite jsdom 36/36 (F-D-G-E-B1, regressioni preventivo congelato/sconto, download+ripristino backup da file), PDF preventivo/fattura aperti e renderizzati senza costi interni. Solo dati di prova.

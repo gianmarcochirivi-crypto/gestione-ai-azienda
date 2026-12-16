@@ -211,7 +211,7 @@ body.role-segretaria .internal,body.role-segretaria .internal-col,body.role-segr
 
   <main>
     <div class="proto-banner" role="note"><b>Prototipo:</b> i dati sono salvati <b>solo in questo browser</b> (questo telefono/computer), non su un server. Se cambi dispositivo o cancelli i dati del browser, non li ritrovi.
-    <button class="btn ghost small" id="btnResetDati" type="button">Ripristina esempi</button>
+    <button class="btn ghost small internal" id="btnResetDati" type="button">Ripristina esempi</button>
     <div class="rolebar"><label><b>Ruolo (demo, senza password):</b>
     <select id="ruoloSel" aria-label="Ruolo demo"><option value="tecnico">Tecnico / amministratore — vede tutto</option><option value="segretaria">Segretaria — niente margini e costi interni</option></select></label>
     <span>Il login vero con password richiede il server.</span></div>
@@ -785,6 +785,7 @@ function copyText(text, noticeId, okMsg){
 /* ============ navigazione ============ */
 var pages=document.querySelectorAll("section.page");
 function go(page){
+  if(page==="fornitori" && ruolo==="segretaria") page="oggi";
   pages.forEach(function(s){ s.classList.toggle("active", s.id==="page-"+page); });
   document.querySelectorAll(".navbtn").forEach(function(b){
     if(b.dataset.page===page) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current");
@@ -977,7 +978,12 @@ function renderSuppliers(){
   document.querySelectorAll("[data-price]").forEach(function(inp){
     inp.addEventListener("change",function(){
       var parts=inp.dataset.price.split(":"), key=parts[0], i=+parts[1];
-      var v=parseFloat(inp.value); if(isNaN(v)||v<0) v=0;
+      var v=parseFloat(String(inp.value).replace(",","."));
+      if(inp.value.trim()===""||isNaN(v)||v<0){
+        inp.value=catalog[key].prices[i];
+        showNotice("supNotice","<b>Prezzo da correggere:</b> scrivi un prezzo valido, zero o più (es. 42,50). Il prezzo precedente ("+eur(catalog[key].prices[i])+") resta invariato: un campo vuoto non diventa 0 €.");
+        return;
+      }
       catalog[key].prices[i]=v;
       var bozze=quotes.filter(function(q){return q.stato==="Bozza";}).length;
       renderSuppliers(); renderQuote(); renderQuoteList(); renderEmail(); saveState();
@@ -988,7 +994,12 @@ function renderSuppliers(){
 }
 
 /* ---- email semestrale ---- */
-function addMonths(d,m){ var x=new Date(d); x.setMonth(x.getMonth()+m); return x; }
+function addMonths(d,m){
+  var x=new Date(d), giorno=x.getDate();
+  x.setDate(1); x.setMonth(x.getMonth()+m);
+  var ultimo=new Date(x.getFullYear(),x.getMonth()+1,0).getDate();
+  x.setDate(Math.min(giorno,ultimo)); return x;
+}
 function renderEmail(){
   var last=$("lastUpdate").value?new Date($("lastUpdate").value+"T09:00:00"):null;
   if(last){
@@ -1026,7 +1037,7 @@ $("btnMailto").addEventListener("click",function(){
 });
 $("btnSegnaInviata").addEventListener("click",function(){
   $("lastUpdate").value=iso(new Date());
-  renderEmail();
+  renderEmail(); renderOggi(); saveState();
   showNotice("emailNotice","<b>Segnata come inviata oggi.</b> Il prossimo aggiornamento sarà tra 6 mesi: il sistema te lo ricorderà in tempo.");
 });
 
@@ -1072,9 +1083,11 @@ $("btnAddApp").addEventListener("click",function(){
 
 /* ============ fatture ============ */
 function invoiceTotal(inv){
+  if(typeof inv.totaleCongelato==="number" && isFinite(inv.totaleCongelato)) return inv.totaleCongelato;
   if(inv.quoteId){
+    if(typeof inv.totale==="number" && inv.totale>0){ inv.totaleCongelato=inv.totale; return inv.totale; }
     var q=quotes.filter(function(x){return x.id===inv.quoteId;})[0];
-    if(q) return computeQuote(q).totale;
+    if(q){ inv.totale=computeQuote(q).totale; inv.totaleCongelato=inv.totale; return inv.totale; }
   }
   return inv.totale;
 }
@@ -1132,7 +1145,7 @@ $("btnFattDaPrev").addEventListener("click",function(){
     if(m && +m[1]===anno) maxSeq=Math.max(maxSeq,+m[2]);
   });
   var n=anno+"/"+String(maxSeq+1).padStart(3,"0");
-  invoices.unshift({n:n, cliente:q.cliente, desc:q.tipo, totale:computeQuote(q).totale, stato:"Da emettere", quoteId:q.id});
+  invoices.unshift({n:n, cliente:q.cliente, desc:q.tipo, totale:computeQuote(q).totale, totaleCongelato:computeQuote(q).totale, stato:"Da emettere", quoteId:q.id});
   renderFatture(); renderOggi(); saveState();
   showNotice("fattNotice","<b>Fattura "+n+" creata</b> per "+esc(q.cliente)+", "+eur(computeQuote(q).totale)+
     " IVA inclusa. È in stato “Da emettere”: emettila dal tuo programma di fatturazione elettronica e poi aggiorna lo stato qui.");
@@ -1150,8 +1163,21 @@ function renderAllegato(){
   if(!$("alO2").value) missing.push("O₂ nei fumi");
   if(!$("alCO").value) missing.push("CO nei fumi");
   if(!$("alRend").value) missing.push("rendimento di combustione");
+  var invalidi=[];
+  function rangeAl(id,nome,min,max,unita){
+    var v=parseFloat(String($(id).value).replace(",","."));
+    if($(id).value!=="" && (isNaN(v)||v<min||v>max))
+      invalidi.push(nome+" ("+$(id).value+" "+unita+": deve stare tra "+min+" e "+max+" "+unita+", controlla il valore letto sullo strumento)");
+  }
+  rangeAl("alTfumi","temperatura fumi",0,400,"°C");
+  rangeAl("alO2","O₂ nei fumi",0,21,"%");
+  rangeAl("alCO","CO nei fumi",0,10000,"ppm");
+  rangeAl("alRend","rendimento di combustione",0,110,"%");
+  if($("alPotenza").value!=="" && !(parseFloat(String($("alPotenza").value).replace(",","."))>0))
+    invalidi.push("potenza termica utile (deve essere maggiore di 0 kW)");
   var negativo=$("alEsito").value.indexOf("Negativo")===0;
   var txt=(missing.length?"⚠ BOZZA INCOMPLETA — mancano: "+missing.join(", ")+". Non trascrivere sul rapporto ufficiale.\n\n":"")+
+    (invalidi.length?"⚠ VALORI DA CORREGGERE — "+invalidi.join("; ")+". Non trascrivere sul rapporto ufficiale.\n\n":"")+
     "ALLEGATO II — RAPPORTO DI CONTROLLO DI EFFICIENZA ENERGETICA (riepilogo)\n\n"+
     "Cliente: "+$("alCliente").value+"\nIndirizzo impianto: "+$("alIndirizzo").value+
     "\nGeneratore: "+$("alModello").value+" — matricola "+($("alMatricola").value||"MANCANTE")+
@@ -1167,10 +1193,12 @@ function renderAllegato(){
     ($("alNote").value.trim()?"\nNote/prescrizioni: "+$("alNote").value.trim():"")+
     "\nProssimo controllo entro: "+($("alProssimo").value?fmtDate(new Date($("alProssimo").value+"T09:00:00")):"da fissare");
   $("alOut").value=txt;
-  $("alNotice").className="notice show "+(missing.length||negativo?"bad":"ok");
+  $("alNotice").className="notice show "+(missing.length||invalidi.length||negativo?"bad":"ok");
   if(missing.length){
     $("alNotice").innerHTML="<b>Riepilogo incompleto:</b> mancano "+missing.join(", ")+
       ". Completa i campi obbligatori prima di trascriverlo sul rapporto ufficiale.";
+  } else if(invalidi.length){
+    $("alNotice").innerHTML="<b>Valori da correggere:</b> "+esc(invalidi.join("; "))+". Controlla le letture dello strumento prima di trascrivere il riepilogo.";
   } else if(negativo){
     $("alNotice").innerHTML="<b>Esito negativo — intervento necessario.</b> Il riepilogo lo riporta chiaramente: indica nelle note cosa va sistemato e avvisa il cliente.";
   } else {
@@ -1292,7 +1320,7 @@ function renderOggi(){
       sub:q.tipo+" · "+eur(computeQuote(q).totale)+": se sono passati alcuni giorni, richiama il cliente", page:"preventivi"});
   });
   var last=$("lastUpdate").value?new Date($("lastUpdate").value+"T09:00:00"):null;
-  if(last){
+  if(last && ruolo==="tecnico"){
     var next=addMonths(last,6), dd=Math.ceil((next-new Date())/86400000);
     if(dd<=30) tasks.push({urgent:dd<0, title:"Aggiornamento prezzi fornitori (ogni 6 mesi)",
       sub:dd<0?"Scaduto da "+Math.abs(dd)+" giorni: invia l’email già pronta":"Tra "+dd+" giorni: l’email ai fornitori è già pronta",
@@ -1407,7 +1435,7 @@ function applyRole(){
   if(ruolo==="segretaria" && $("page-fornitori").classList.contains("active")) go("oggi");
 }
 $("ruoloSel").addEventListener("change",function(){
-  ruolo=$("ruoloSel").value; applyRole(); saveState();
+  ruolo=$("ruoloSel").value; applyRole(); renderOggi(); saveState();
 });
 
 /* ============ avvio ============ */
@@ -1422,6 +1450,8 @@ document.querySelectorAll("input[type=number]").forEach(function(inp){
   });
 });
 $("btnResetDati").addEventListener("click",function(){
+  if(ruolo!=="tecnico"){ alert("Solo il tecnico può ripristinare i dati di esempio."); return; }
+  if(!confirm("Ripristinare i dati di esempio?\n\nATTENZIONE: tutti i dati salvati in questo browser (clienti, preventivi, fatture, agenda, scadenze) verranno CANCELLATI. Prima, se ti servono, scarica un backup. Procedo?")) return;
   try{ localStorage.removeItem(STORE_KEY); }catch(e){}
   location.reload();
 });
@@ -1449,11 +1479,58 @@ function statoCorrente(){
   Object.keys(catalog).forEach(function(k){st.prices[k]=catalog[k].prices;}); return st;
 }
 function validaBackup(st){
-  if(!st||typeof st!=="object") return "il file non contiene dati leggibili";
+  if(!st||typeof st!=="object"||Array.isArray(st)) return "il file non contiene dati leggibili";
   if(st.formato!=="gestione-ai-azienda-backup") return "non è un backup di Gestione AI azienda (manca la firma del formato)";
   var arr=["quotes","clients","appointments","invoices","deadlines"];
   for(var i=0;i<arr.length;i++) if(!Array.isArray(st[arr[i]])) return "manca l'elenco «"+arr[i]+"» o non è valido";
-  if(!st.prices||typeof st.prices!=="object") return "mancano i prezzi fornitori";
+  if(!st.prices||typeof st.prices!=="object"||Array.isArray(st.prices)) return "mancano i prezzi fornitori";
+  function numOk(v,min,max){ return typeof v==="number"&&isFinite(v)&&v>=min&&(max===undefined||v<=max); }
+  function strOk(v){ return typeof v==="string"; }
+  function dataOk(v){ return typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!isNaN(new Date(v+"T09:00:00"))&&iso(new Date(v+"T09:00:00"))===v; }
+  if(st.suppliers!==undefined&&(!Array.isArray(st.suppliers)||st.suppliers.length!==3||!st.suppliers.every(strOk)))
+    return "elenco fornitori non valido";
+  if(st.ruolo!==undefined&&st.ruolo!=="tecnico"&&st.ruolo!=="segretaria") return "ruolo non valido";
+  if(st.quoteSeq!==undefined&&!numOk(st.quoteSeq,1)) return "numerazione preventivi non valida";
+  if(st.lastUpdate&&!dataOk(st.lastUpdate)) return "data ultimo aggiornamento prezzi non valida";
+  for(var k in st.prices){
+    if(!catalog[k]) return "prezzo per un articolo sconosciuto («"+k+"»)";
+    var pr=st.prices[k];
+    if(!Array.isArray(pr)||pr.length!==3||!pr.every(function(v){return numOk(v,0);}))
+      return "prezzi fornitori non validi per «"+catalog[k].name+"» (servono 3 numeri, zero o più)";
+  }
+  for(var qi=0;qi<st.quotes.length;qi++){ var q=st.quotes[qi];
+    if(!q||typeof q!=="object"||!strOk(q.cliente)||!strOk(q.tipo)||["Bozza","Inviato","Accettato","Rifiutato"].indexOf(q.stato)<0)
+      return "preventivo n. "+(qi+1)+" non valido (cliente, tipo o stato)";
+    if(!Array.isArray(q.lines)||!Array.isArray(q.extra)) return "preventivo di "+q.cliente+" senza righe materiali valide";
+    for(var li=0;li<q.lines.length;li++){ var ln=q.lines[li];
+      if(!ln||!catalog[ln.key]||!numOk(ln.qty,0)) return "riga materiale non valida nel preventivo di "+q.cliente; }
+    for(var ei=0;ei<q.extra.length;ei++){ var ex=q.extra[ei];
+      if(!ex||!strOk(ex.name)||!numOk(ex.price,0)) return "voce extra non valida nel preventivo di "+q.cliente; }
+    if(!numOk(q.ore,0)||!numOk(q.tariffa,0)||!numOk(q.ricarico,0)||!numOk(q.iva,0,100)||!numOk(q.sconto,0,100))
+      return "ore, tariffa, ricarico, IVA o sconto non validi nel preventivo di "+q.cliente;
+    if(q.frozen!==undefined&&(!q.frozen||typeof q.frozen!=="object"||!numOk(q.frozen.totale,0)||!Array.isArray(q.frozen.rows)))
+      return "totale congelato non valido nel preventivo di "+q.cliente;
+  }
+  for(var ci=0;ci<st.clients.length;ci++){ var c=st.clients[ci];
+    if(!c||typeof c!=="object"||!strOk(c.nome)||!c.nome.trim()) return "cliente n. "+(ci+1)+" senza nome valido";
+    if(c.impianti!==undefined&&!Array.isArray(c.impianti)) return "impianti non validi per "+c.nome;
+    if(c.contratti!==undefined&&!Array.isArray(c.contratti)) return "contratti non validi per "+c.nome;
+    if(c.messaggi!==undefined&&!Array.isArray(c.messaggi)) return "messaggi non validi per "+c.nome;
+  }
+  for(var ai=0;ai<st.appointments.length;ai++){ var a=st.appointments[ai];
+    if(!a||typeof a!=="object"||!strOk(a.cliente)||!dataOk(a.data)||!/^\d{2}:\d{2}$/.test(a.inizio||"")||!/^\d{2}:\d{2}$/.test(a.fine||"")||a.fine<=a.inizio)
+      return "appuntamento n. "+(ai+1)+" non valido (cliente, data o orari)";
+  }
+  for(var ii=0;ii<st.invoices.length;ii++){ var inv=st.invoices[ii];
+    if(!inv||typeof inv!=="object"||!strOk(inv.n)||!strOk(inv.cliente)||!numOk(inv.totale,0))
+      return "fattura n. "+(ii+1)+" non valida (numero, cliente o totale)";
+    if(inv.totaleCongelato!==undefined&&!numOk(inv.totaleCongelato,0)) return "totale congelato non valido nella fattura "+inv.n;
+    if(inv.scadenza&&!dataOk(inv.scadenza)) return "scadenza non valida nella fattura "+inv.n;
+  }
+  for(var di=0;di<st.deadlines.length;di++){ var d=st.deadlines[di];
+    if(!d||typeof d!=="object"||!strOk(d.cliente)||!dataOk(d.data)) return "scadenza n. "+(di+1)+" non valida (cliente o data)";
+    if(d.mesi!==undefined&&!numOk(d.mesi,1)) return "ripetizione in mesi non valida per "+d.cliente;
+  }
   return "";
 }
 $("btnBackup").addEventListener("click",function(){
@@ -1500,7 +1577,13 @@ function cfValido(cf){
   return String.fromCharCode(65+(somma%26))===cf[15];
 }
 function telValido(t){ var d=String(t||"").replace(/[^\d+]/g,""); return /^(\+39)?3\d{8,9}$/.test(d)||/^(\+39)?0\d{5,10}$/.test(d); }
-function telWa(t){ var d=String(t||"").replace(/\D/g,""); if(d.indexOf("39")!==0)d="39"+d; return d; }
+function telWa(t){
+  var d=String(t||"").replace(/\D/g,"");
+  if(d.indexOf("0039")===0) d=d.slice(2);
+  if(d.length===10) d="39"+d; /* numero italiano nazionale, anche se inizia per 39 (es. 392…) */
+  else if(d.indexOf("39")!==0) d="39"+d;
+  return d;
+}
 function dataValida(v){ if(!/^\d{4}-\d{2}-\d{2}$/.test(v||""))return false; var d=new Date(v+"T09:00:00"); return !isNaN(d)&&iso(d)===v; }
 function importoValido(v){ var n=parseFloat(String(v).replace(",",".")); return !isNaN(n)&&n>=0; }
 /* blocca salvataggi con telefono/data sbagliati spiegando come correggere */
@@ -1641,27 +1724,74 @@ $("fileImport").addEventListener("change",function(ev){
 });
 /* ---- E: PDF cliente (generato nel browser, senza costi interni) ---- */
 function pdfDaTesto(titolo,righe){
-  function escPdf(t){return String(t).replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)")
-    .replace(/€/g,"EUR").replace(/[^\x20-\x7E\xA0-\xFF]/g,"-");}
+  /* PDF con byte WinAnsi veri: offset/lunghezze calcolati in byte, accenti corretti */
+  function byteWinAnsi(ch){
+    var c=ch.charCodeAt(0);
+    if(ch==="€") return 0x80;
+    if(ch==="—"||ch==="–") return 0x96;
+    if(ch==="•") return 0x95;
+    if(ch==="’") return 0x92;
+    if(c>=0x20&&c<=0xFF) return c;
+    return 0x2D;
+  }
+  function escPdfBytes(t){
+    var out=[];
+    String(t).split("").forEach(function(ch){
+      if(ch==="\\"||ch==="("||ch===")") out.push(0x5C);
+      out.push(byteWinAnsi(ch));
+    });
+    return out;
+  }
+  function wrap(r){
+    var max=88, out=[];
+    String(r).split("\n").forEach(function(parte){
+      if(parte.length<=max){ out.push(parte); return; }
+      var resto=parte, prima=true;
+      while(resto.length>max){
+        var taglio=resto.lastIndexOf(" ",max);
+        if(taglio<30) taglio=max;
+        out.push((prima?"":"  ")+resto.slice(0,taglio).trim());
+        resto=resto.slice(taglio).trim(); prima=false;
+      }
+      if(resto) out.push((prima?"":"  ")+resto);
+    });
+    return out;
+  }
+  var tutte=[]; righe.forEach(function(r){ wrap(r).forEach(function(x){tutte.push(x);}); });
   var pagine=[[]];
-  righe.forEach(function(r){ if(pagine[pagine.length-1].length>=44)pagine.push([]); pagine[pagine.length-1].push(r); });
+  tutte.forEach(function(r){ if(pagine[pagine.length-1].length>=44)pagine.push([]); pagine[pagine.length-1].push(r); });
   var oggetti=[], n=3+pagine.length*2;
   oggetti[1]="<< /Type /Catalog /Pages 2 0 R >>";
   oggetti[2]="<< /Type /Pages /Kids ["+pagine.map(function(_,i){return (4+i*2)+" 0 R";}).join(" ")+"] /Count "+pagine.length+" >>";
   oggetti[3]="<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";
   pagine.forEach(function(pg,i){
-    var stream="BT /F1 11 Tf 50 800 Td 15 TL "+pg.map(function(r,j){
-      return (j?"T* ":"")+"("+escPdf(r)+") Tj";}).join(" ")+" ET";
+    var stream=[];
+    function addStr(t){ for(var j=0;j<t.length;j++) stream.push(t.charCodeAt(j)&0xFF); }
+    addStr("BT /F1 11 Tf 50 800 Td 15 TL ");
+    pg.forEach(function(r,j){ addStr((j?"T* ":"")+"("); escPdfBytes(r).forEach(function(b){stream.push(b);}); addStr(") Tj "); });
+    addStr("ET");
     oggetti[4+i*2]="<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents "+(5+i*2)+" 0 R /Resources << /Font << /F1 3 0 R >> >> >>";
-    oggetti[5+i*2]="<< /Length "+stream.length+" >>\nstream\n"+stream+"\nendstream";
+    oggetti[5+i*2]={stream:stream};
   });
-  var out="%PDF-1.4\n", offsets=[0];
-  for(var i=1;i<=n;i++){offsets[i]=out.length;out+=i+" 0 obj\n"+oggetti[i]+"\nendobj\n";}
-  var xref=out.length;
-  out+="xref\n0 "+(n+1)+"\n0000000000 65535 f \n";
-  for(var j=1;j<=n;j++)out+=String(offsets[j]).padStart(10,"0")+" 00000 n \n";
-  out+="trailer << /Size "+(n+1)+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF";
-  return new Blob([out],{type:"application/pdf"});
+  var bytes=[];
+  function pushStr(t){ for(var j=0;j<t.length;j++) bytes.push(t.charCodeAt(j)&0xFF); }
+  pushStr("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+  var offsets=[0];
+  for(var i=1;i<=n;i++){
+    offsets[i]=bytes.length;
+    pushStr(i+" 0 obj\n");
+    if(oggetti[i]&&oggetti[i].stream){
+      pushStr("<< /Length "+oggetti[i].stream.length+" >>\nstream\n");
+      oggetti[i].stream.forEach(function(b){bytes.push(b);});
+      pushStr("\nendstream");
+    } else pushStr(oggetti[i]);
+    pushStr("\nendobj\n");
+  }
+  var xref=bytes.length;
+  pushStr("xref\n0 "+(n+1)+"\n0000000000 65535 f \n");
+  for(var j2=1;j2<=n;j2++) pushStr(String(offsets[j2]).padStart(10,"0")+" 00000 n \n");
+  pushStr("trailer << /Size "+(n+1)+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF");
+  return new Blob([new Uint8Array(bytes)],{type:"application/pdf"});
 }
 function righePreventivoCliente(q,c){
   var r=["PREVENTIVO — "+q.tipo,"Cliente: "+q.cliente];
@@ -1720,7 +1850,8 @@ function aggiornaWaTesto(){
   var sel=$("waCliente"), opt=sel.selectedOptions[0];
   var nome=opt?opt.dataset.nome.replace(/\s*\(esempio\)/i,""):"";
   var nomeBreve=nome.split(" ")[0]||"";
-  var app=appointments.filter(function(a){return a.tel===sel.value;})
+  var adesso=iso(new Date())+String(new Date().getHours()).padStart(2,"0")+":"+String(new Date().getMinutes()).padStart(2,"0");
+  var app=appointments.filter(function(a){return a.tel===sel.value&&(a.data+a.inizio)>=adesso;})
     .sort(function(a,b){return (a.data+a.inizio).localeCompare(b.data+b.inizio);})[0];
   var q=quotes.filter(function(x){return x.cliente===(opt?opt.dataset.nome:"");})[0];
   var inv=invoices.filter(function(x){return x.cliente===(opt?opt.dataset.nome:"")&&x.stato==="Emessa";})[0];
