@@ -69,3 +69,70 @@ Gianmarco ha approvato A–H il 2026-12-16 con ordine F-D-G-E-B1-H e preparazion
 9. Allegato II: intervalli plausibili temperatura fumi/O₂/CO/rendimento/potenza con messaggi di correzione.
 10. Aggiunta mesi con clamp fine mese (31 agosto + 6 mesi = fine febbraio).
 Prove: suite jsdom 36/36 (F-D-G-E-B1, regressioni preventivo congelato/sconto, download+ripristino backup da file), PDF preventivo/fattura aperti e renderizzati senza costi interni. Solo dati di prova.
+
+## Proposte modifiche ruoli e funzionamento — verifica 2026-12-16 (DA APPROVARE, NON ESEGUIRE)
+Stato: proposte consigliate da Muse dopo verifica funzionamento/ruoli. **Non sono approvate e non vanno eseguite** finché Gianmarco non le approva una per una o in blocco. Limiti invariati: nessuna spesa/attivazione (server, Supabase, API, numeri, Gmail reale) senza suo sì esplicito dopo costi di avvio/mantenimento dichiarati; solo dati di prova; mai costi interni/margine/fornitori a cliente, segretaria o tecnico (solo titolare).
+
+Principio: **titolare decide e approva; segretaria prepara, organizza e comunica; tecnico esegue, rileva e certifica il lavoro tecnico.** Oggi esistono solo 2 ruoli demo senza password (Tecnico/amministratore, Segretaria), cambiabili liberamente: protezione solo visiva, non reale.
+
+### Matrice permessi consigliata
+Legenda: Sì=può; Prepara=bozza, serve approvazione; Vede=sola lettura; No=non vede/fa.
+
+| Area | Titolare | Segretaria | Tecnico |
+|---|---|---|---|
+| Dashboard incassi/margini/report | Sì | Limitata operativa | Solo propri lavori |
+| Utenti/ruoli/password/permessi | Sì | No | No |
+| Tariffa/ricarico/IVA predefinita | Sì | Vede applicati, non modifica | No |
+| Clienti ricerca/scheda | Sì | Sì | Solo assegnati/necessari |
+| Clienti crea/modifica anagrafica | Sì | Sì con storico | Propone correzioni |
+| CF/P.IVA completo | Sì | Sì se serve preventivo/fattura | Mascherato/No |
+| Import massivo clienti/impianti | Approva | Prepara anteprima | No |
+| Unisci doppioni/elimina cliente | Sì | Propone | No |
+| Impianti dati tecnici/F-Gas | Sì | Vede/inserisce dati forniti | Crea/aggiorna/valida |
+| Preventivo bozza guidata | Sì | Sì | Quantità tecniche sopralluogo |
+| Costi fornitori/margine/tariffa/ricarico | Sì | No | No |
+| Prezzo macchina manuale | Sì | No | Propone, titolare approva |
+| Sconto | Sì | Solo entro limite titolare | No |
+| Approva/invia preventivo cliente | Sì | Invia solo se approvato | No |
+| Registra accettato/rifiutato | Sì | Sì con data/canale/prova | Vede esito |
+| Riapre preventivo accettato | Sì con motivo/nuova versione | No | No |
+| Fornitori/listini/email prezzi | Sì | No (prepara solo se autorizzata) | Segnala materiale mancante |
+| Agenda generale/assegna tecnico | Sì | Sì con avviso conflitti | Solo propria, propone spostamento |
+| Intervento avvia/completa/esito/foto/materiali | Sì | Vede esito | Sì solo propri |
+| Allegato II compila/firma esito | Sì se qualificato | Prepara anagrafica | Sì se qualificato |
+| Scadenze crea/richiama | Sì | Sì | Vede proprie |
+| Scadenza eseguita/chiusa senza intervento | Sì con motivo | Solo dopo esito tecnico/propone | Sì con esito/propone |
+| Fattura prepara | Sì | Prepara | No |
+| Fattura emette/annulla/nota credito | Sì | Solo delega esplicita | No |
+| Registra incasso/solleciti | Sì | Sì data/metodo, template approvati | No |
+| WhatsApp/email cliente | Sì | Template approvati, registrato | Tecnici limitati se autorizzato |
+| Backup/ripristino/reset/export completo | Solo titolare | No | No |
+| Audit log | Sì | Proprie azioni | Proprie azioni |
+
+### Priorità 0 — prima di dati veri
+1. Tre ruoli veri login nominativo Titolare/Segretaria/Tecnico, sessione, ruolo assegnato dal titolare (richiede decisione server/Supabase: costi prima, nessun account senza sì).
+2. Permessi lato server: costi/margini/tariffa/ricarico non devono arrivare al browser segretaria/tecnico (CSS non basta).
+3. Bloccare campi economici segretaria: tariffa/ricarico/prezzo macchina/listini bloccati; sconto con limite configurabile e approvazione sopra soglia.
+4. Stati controllati: Preventivo Bozza→Da approvare→Approvato→Inviato→Accettato/Rifiutato/Scaduto (accettato non torna bozza, solo nuova versione titolare); Fattura Preparata→Emessa→Pagata/Parziale/Scaduta/Annullata; Appuntamento Da confermare→Confermato→In corso→Completato/Annullato/Assente; Scadenza Da richiamare→Fissata→Eseguita/Chiusa con motivo.
+5. Audit log non modificabile: utente, data/ora, prima/dopo, motivo per azioni delicate.
+6. Backup solo titolare, automatici server, ripristino doppia conferma/registro, file possibilmente cifrato.
+
+### Priorità 1 — flusso reale
+7. «Oggi» per ruolo: titolare approvazioni/margini/fatture scadute; segretaria chiamate/scadenze/conferme/solleciti; tecnico interventi oggi indirizzi/materiali.
+8. Coda approvazioni titolare unica (sconto, preventivo, prezzo manuale, import, chiusure, annullamenti, riaperture).
+9. Agenda modificabile: sposta/annulla con motivo, conferma cliente, tecnico da utenti, durata/viaggio/stato.
+10. Chiusura intervento tecnico: esito, lavori, materiali, foto, firma se serve, prossima scadenza, preventivi aggiuntivi.
+11. Allegato II salvato/collegato a cliente/impianto/intervento con tecnico/data/valori/esito/PDF e scadenza automatica.
+12. ID stabili cliente/impianto/preventivo/appuntamento/fattura (non collegamenti per nome), modifica cliente, aggiunta impianto, unione doppioni controllata.
+13. Fatture/pagamenti separati: preparazione, emissione esterna, scadenza, parziali, metodo, solleciti, annullamento.
+
+### Priorità 2 — qualità/semplicità
+14. Import sicuro: segretaria anteprima, titolare approva sopra soglia righe, aggiorna esistenti/aggiunge impianti, rapporto finale.
+15. Comunicazioni registrate: template approvati, invio/canale/testo/risposta in scheda, limiti solleciti.
+16. PDF completi: intestazione azienda, numero/data/validità, pagamento, esclusioni, firma accettazione; fattura solo anteprima senza integrazione fiscale.
+17. Ricerca/filtri per ruolo (tecnico propri, segretaria stati/scadenze, titolare economici).
+
+### Ordine intervento consigliato
+1 Decidere server/Supabase+login (costi/sì prima) → 2 ruoli/permessi server → 3 blocco economici+approvazioni → 4 stati+audit → 5 agenda tecnico+chiusura intervento → 6 Allegato II salvato+scadenze da esito → 7 ID stabili/doppioni → 8 fatture/pagamenti/solleciti → 9 Oggi per ruolo+coda approvazioni → 10 prova vera segretaria/tecnico (scheda H, non eseguita) e rifiniture.
+
+Residui noti: ruolo aggirabile, dati solo browser, stati reversibili, segretaria azioni delicate, nessun audit, agenda incompleta, Allegato II non salvato, collegamenti per nome, WhatsApp/email non registrati.
