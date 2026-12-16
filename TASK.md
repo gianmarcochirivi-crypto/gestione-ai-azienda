@@ -44,3 +44,15 @@ Usate solo dati di prova. Non inviate email o messaggi reali, non emettete fattu
 - Punto 4 (login): **demo ruoli fatta** — segretaria senza margini/costi interni/fornitori, tecnico vede tutto. Login vero con password solo con server.
 - Punti 1, 3, 5 (server, Gmail/WhatsApp, invio email vero): **proposta pronta in `PROPOSTA-SERVER.md`** con soluzione, costi (~80–100 €/anno server) e cosa serve. Nessuna spesa/attivazione senza approvazione esplicita di Gianmarco.
 - Regola per Muse nei controlli programmati: se in questo file ci sono comandi per Muse eseguibili entro lo scopo approvato, Muse li esegue direttamente e riferisce; limiti invariati (niente spese, email/messaggi/fatture reali o attivazioni esterne senza approvazione e costi dichiarati; mai costi interni al cliente). Le regole PR valgono per le altre AI.
+
+## Proposte di Claude del 2026-12-16 (A–H) — approvate da Gianmarco, eseguite su main
+Gianmarco ha approvato A–H il 2026-12-16 con ordine F-D-G-E-B1-H e preparazioni A/B2/C; istruzione successiva dello stesso giorno: modifiche direttamente su `main`, niente branch/draft PR.
+- **F Backup/ripristino: fatto** — scarica/ripristina con un clic, pulsanti solo ruolo tecnico (file con costi interni), validazione formato, conferma chiara di sovrascrittura.
+- **D Import Excel/CSV: fatto** — colonne italiane, file di esempio con dati di prova (`esempio-import-clienti.csv` + pulsante nell'app), anteprima righe valide/errori in italiano semplice, salvataggio solo dopo conferma, doppioni scartati (CF/telefono/nome). Supporta .csv e .xlsx.
+- **G Guida e anti-errore: fatto** — «Cosa faccio adesso?» in ogni schermata; controlli codice fiscale (con cifra di controllo), telefono italiano, date e importi con messaggi che spiegano come correggere.
+- **E PDF preventivo/fattura: fatto** — anteprima prima dello scarico, versione cliente senza costi interni/margine/fornitori; fattura solo anteprima di prova non fiscale, nessuna fattura reale.
+- **B primo tempo: fatto** — pulsante «Scrivi su WhatsApp» con testo pronto modificabile, invio manuale della segretaria, nessuna API Meta.
+- **H Prova con persona vera: scheda preparata, NON eseguita** — `SCHEDA-PROVA.md` passo per passo segretaria/tecnico con spazio difficoltà; la prova la fa fare Gianmarco.
+- **A Supabase vs server: confronto scritto pronto, in attesa scelta** — `CONFRONTO-SERVER-SUPABASE.md` (costi listini 16/12/2026, GDPR/backup/login/manutenzione). Nessun account/acquisto/migrazione.
+- **B secondo tempo API WhatsApp: preparazione pronta, in attesa sì** — costi e requisiti in `PREPARAZIONE-WHATSAPP-GMAIL.md`. Nessuna attivazione.
+- **C Gmail sola lettura: preparazione pronta, in attesa sì** — costi/autorizzazioni in `PREPARAZIONE-WHATSAPP-GMAIL.md`. Nessun collegamento a Gmail reale.
