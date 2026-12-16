@@ -69,3 +69,37 @@ Gianmarco ha approvato A–H il 2026-12-16 con ordine F-D-G-E-B1-H e preparazion
 9. Allegato II: intervalli plausibili temperatura fumi/O₂/CO/rendimento/potenza con messaggi di correzione.
 10. Aggiunta mesi con clamp fine mese (31 agosto + 6 mesi = fine febbraio).
 Prove: suite jsdom 36/36 (F-D-G-E-B1, regressioni preventivo congelato/sconto, download+ripristino backup da file), PDF preventivo/fattura aperti e renderizzati senza costi interni. Solo dati di prova.
+
+## Proposte di modifiche e verifiche — 2026-12-16 (segnalate da Freebuff; da assegnare)
+
+Controllo fatto su `main` (`a9cd5c01`) e sito pubblicato. Nessun problema grave: sintassi JavaScript corretta, nessun segreto né dato personale reale, sito allineato a `main`, console senza errori, campi e pulsanti con etichette. Le voci sotto sono proposte da assegnare; nessuna modifica al prototipo è stata fatta.
+
+### Priorità 1 — Prevenire le regressioni
+1. **Test automatici ripetibili** (cartella `test/`, Node + jsdom, un comando per eseguirli). Oggi questo file cita una suite jsdom 36/36, ma i test non sono nel repository: non si possono ripetere. Coprire:
+   - calcolo preventivo caldaia/climatizzatore e sconto 0–100;
+   - bozze aggiornate al cambio prezzo, preventivi inviati e fatture congelati;
+   - blocco fatture doppie;
+   - sovrapposizione appuntamenti per lo stesso tecnico;
+   - Allegato II completo, incompleto e valori fuori intervallo;
+   - backup, ripristino e rifiuto file non validi;
+   - import CSV con doppioni e righe errate;
+   - ruolo segretaria senza costi, Fornitori e PDF pulito;
+   - somma mesi a fine mese; password e prefisso WhatsApp.
+2. **Controllo automatico a ogni push/PR** (GitHub Actions): sintassi JavaScript, test e confronto tra `main` e sito pubblicato. Costo 0 €.
+
+### Priorità 2 — Correggere un rischio dati
+3. **Avviso quando il salvataggio nel browser fallisce.** `saveState()` ignora gli errori di `localStorage`: con spazio pieno o salvataggio bloccato l'utente perde dati senza messaggio. Proposta: mostrare un avviso chiaro e aggiungere un test che simula il salvataggio fallito.
+
+### Priorità 3 — Verifiche manuali da fare
+4. **Prova con segretaria e tecnico** seguendo `SCHEDA-PROVA.md` (preparata, non ancora eseguita) e riportare l'esito nel file.
+5. **Prove su file e dispositivi veri**: apertura PDF con lettore, import `.xlsx`, backup/ripristino da file, telefono Android e iPhone.
+6. **Accessibilità**: contrasto, uso da tastiera e screen reader, almeno su telefono.
+7. **Quando arriva il server**: login e ruoli separati, accesso ai soli dati aziendali, copia di sicurezza con prova di ripristino, ripetizione automatica dei test.
+
+### Pulizia del repository (per Gianmarco)
+- Chiudere le PR aperte #5 e #6: sono superate da modifiche già presenti su `main`.
+- Cancellare i rami uniti o non più usati: `ai-coordination-instructions`, `ai-proposal-approval-workflow`, `expand-app-test-task`, `repository-ai-app-check-task`, `claude-implements-changes`.
+
+### Note minime (facoltative)
+- Il codice fiscale di esempio di Mario Rossi `RSSMRA80A01A662X` non supera la cifra di controllo se reinserito o importato; i CF del CSV di esempio sono validi. Correggere solo il dato di esempio.
+- I caratteri vengono da Google Fonts; se si vogliono ridurre i collegamenti esterni, salvarli nel sito.
