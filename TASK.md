@@ -149,3 +149,23 @@ Passi:
 
 Ruoli: segretaria prepara e allega; titolare vede tutto; il tecnico vede i costi ma non li modifica, perché consegnando la fattura li vedrebbe comunque (decisione Gianmarco 2026-12-17). Resta escluso margine/fornitori/listini salvo diversa decisione; cliente/segretaria mai costi interni/margine.
 Fino all'approvazione l'invio elettronico resta alla segreteria, con il suo programma attuale.
+
+## Proposta di Claude del 2026-12-17 — Ruolo titolare e permessi (DA APPROVARE, NON ESEGUIRE)
+
+Verifica fatta: la regola «il tecnico vede i costi del documento ma non li modifica» (decisione Gianmarco 2026-12-17) è scritta solo in questo file; in `index.html` il tecnico vede ancora tutto e modifica tutto, e il ruolo Titolare non esiste (menu con solo Tecnico e Segretaria, senza password).
+
+**Passo A — subito, solo demo, nessuna spesa:**
+1. Terzo ruolo «Titolare» nel menu: vede e modifica tutto (costi, margini, fornitori, listini, tariffa/ricarico, sconti, backup e ripristino).
+2. Ruolo «Tecnico»: vede i costi/prezzi del documento ma non li modifica; niente margine, fornitori, listini, tariffa/ricarico; niente backup/ripristino/reset.
+3. Ruolo «Segretaria»: invariato (niente margini e costi interni, niente Fornitori); sconto solo entro un limite scelto dal titolare.
+4. Prove con dati di prova per tutti e tre i ruoli, compresi PDF cliente senza costi interni e controllo che il tecnico non riesca a cambiare un prezzo.
+5. Limite dichiarato: finché non c'è il server la protezione è solo visiva, il ruolo si cambia dal menu.
+
+**Passo B — dopo la scelta server/Supabase e il sì di Gianmarco (costi dichiarati prima):**
+6. Login vero con password, un utente per persona, ruolo assegnato dal titolare.
+7. Permessi sul server: costi interni e margine non arrivano al browser di segretaria e tecnico.
+8. Coda approvazioni del titolare (sconti sopra soglia, prezzi manuali, import, annullamenti).
+9. Stati controllati (preventivo accettato non torna bozza), registro modifiche (audit), backup automatico.
+10. Restano valide le altre priorità della matrice sopra (agenda tecnico, chiusura intervento, Allegato II salvato, ID stabili, fatture e pagamenti).
+
+Raccomandazione di Claude: approvare ora solo il passo A; il passo B insieme alla scelta del server.
