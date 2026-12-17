@@ -136,3 +136,15 @@ Legenda: Sì=può; Prepara=bozza, serve approvazione; Vede=sola lettura; No=non 
 1 Decidere server/Supabase+login (costi/sì prima) → 2 ruoli/permessi server → 3 blocco economici+approvazioni → 4 stati+audit → 5 agenda tecnico+chiusura intervento → 6 Allegato II salvato+scadenze da esito → 7 ID stabili/doppioni → 8 fatture/pagamenti/solleciti → 9 Oggi per ruolo+coda approvazioni → 10 prova vera segretaria/tecnico (scheda H, non eseguita) e rifiniture.
 
 Residui noti: ruolo aggirabile, dati solo browser, stati reversibili, segretaria azioni delicate, nessun audit, agenda incompleta, Allegato II non salvato, collegamenti per nome, WhatsApp/email non registrati.
+
+## Proposta di Claude del 2026-12-17 — Documenti nella scheda cliente (DA APPROVARE, NON ESEGUIRE)
+
+Cosa: l'app genera la bozza PDF di fattura/preventivo e la allega alla scheda del cliente. Il documento per il cliente non mostra mai costi interni, margine o fornitori.
+
+Passi:
+1. Subito: pulsante «Scarica» con nome file fisso (Fattura_Cognome_data.pdf), da mettere a mano nella cartella del cliente sul computer.
+2. Dopo la scelta server/Supabase: allegati salvati nella scheda cliente, condivisi tra segretaria e tecnico.
+3. Facoltativo: collegamento a un servizio di fatturazione elettronica, solo con costi dichiarati e approvazione di Gianmarco.
+
+Ruoli: segretaria prepara e allega; titolare vede tutto; il tecnico vede i costi ma non li modifica.
+Fino all'approvazione l'invio elettronico resta alla segreteria, con il suo programma attuale.
