@@ -138,7 +138,7 @@ Legenda: Sì=può; Prepara=bozza, serve approvazione; Vede=sola lettura; No=non 
 
 Residui noti: ruolo aggirabile, dati solo browser, stati reversibili, segretaria azioni delicate, nessun audit, agenda incompleta, Allegato II non salvato, collegamenti per nome, WhatsApp/email non registrati.
 
-## Proposta di Claude del 2026-12-17 — Documenti nella scheda cliente (DA APPROVARE, NON ESEGUIRE)
+## Proposta di Claude del 2026-12-17 — Documenti nella scheda cliente (PASSO 1 ESEGUITO IL 2026-12-17; PASSI 2–3 NON APPROVATI)
 
 Cosa: l'app genera la bozza PDF di fattura/preventivo e la allega alla scheda del cliente. Il documento per il cliente non mostra mai costi interni, margine o fornitori.
 
@@ -150,7 +150,7 @@ Passi:
 Ruoli: segretaria prepara e allega; titolare vede tutto; il tecnico vede i costi ma non li modifica, perché consegnando la fattura li vedrebbe comunque (decisione Gianmarco 2026-12-17). Resta escluso margine/fornitori/listini salvo diversa decisione; cliente/segretaria mai costi interni/margine.
 Fino all'approvazione l'invio elettronico resta alla segreteria, con il suo programma attuale.
 
-## Proposta di Claude del 2026-12-17 — Ruolo titolare e permessi (DA APPROVARE, NON ESEGUIRE)
+## Proposta di Claude del 2026-12-17 — Ruolo titolare e permessi (PASSO A ESEGUITO IL 2026-12-17; PASSO B IN ATTESA DI APPROVAZIONE)
 
 Verifica fatta: la regola «il tecnico vede i costi del documento ma non li modifica» (decisione Gianmarco 2026-12-17) è scritta solo in questo file; in `index.html` il tecnico vede ancora tutto e modifica tutto, e il ruolo Titolare non esiste (menu con solo Tecnico e Segretaria, senza password).
 
@@ -169,3 +169,8 @@ Verifica fatta: la regola «il tecnico vede i costi del documento ma non li modi
 10. Restano valide le altre priorità della matrice sopra (agenda tecnico, chiusura intervento, Allegato II salvato, ID stabili, fatture e pagamenti).
 
 Raccomandazione di Claude: approvare ora solo il passo A; il passo B insieme alla scelta del server.
+
+## Eseguito il 2026-12-17 (file caricati da Gianmarco, verificati da Muse)
+- **Ruolo titolare e permessi — Passo A (demo) fatto in `index.html`:** aggiunto il terzo ruolo «Titolare» (vede e modifica tutto, compresi backup/ripristino/reset e limite sconto). «Tecnico» vede i costi/prezzi del documento ma non li modifica: niente nomi fornitori, pagina Fornitori/listini, tariffa/ricarico, sconto, prezzo macchina manuale, backup/ripristino/reset. «Segretaria» invariata (niente costi interni/margini/Fornitori); lo sconto è limitato al valore scelto dal titolare (campo «Limite sconto segretaria %», default 10, salvato con i dati). Protezione solo visiva: il ruolo si cambia dal menu finché non c'è il server. Il Passo B (login vero, permessi sul server) resta non approvato.
+- **Documenti nella scheda cliente — Passo 1 fatto in `index.html`:** nella scheda cliente ogni preventivo e ogni fattura ha il pulsante «Scarica» che genera il PDF per il cliente con nome file fisso (`Preventivo_Cognome_data.pdf`, `Fattura_Cognome_data.pdf`), senza costi interni, margini o fornitori. I passi 2–3 (allegati salvati sul server, fatturazione elettronica) restano non approvati.
+- Prove Muse 2026-12-17: jsdom 27/28 (FAIL solo conteggio statico guida, generata dinamicamente come su main), PDF preventivo/fattura scaricati e aperti (A4, pdftotext senza costi interni/fornitori), preventivo congelato €2.598,75 invariato. Browser reale non rieseguito in questo controllo (Chromium locale bloccato da policy); resta la prova browser del 2026-12-16.

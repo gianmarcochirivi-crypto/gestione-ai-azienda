@@ -122,7 +122,8 @@ td.best{background:var(--ok-soft);font-weight:700;border-radius:8px}
 .totals .line{display:flex;justify-content:space-between;gap:14px;padding:5px 0}
 .totals .line.grand{font-size:1.25rem;font-weight:800;border-top:1px solid var(--line);margin-top:8px;padding-top:12px}
 .totals .line.internal{color:var(--muted);font-size:.9rem}
-body.role-segretaria .internal,body.role-segretaria .internal-col,body.role-segretaria .internal-field{display:none!important}
+body.role-segretaria .internal,body.role-segretaria .internal-col,body.role-segretaria .internal-field,body.role-segretaria .titolare-only{display:none!important}
+body.role-tecnico .supplier-col,body.role-tecnico .internal-field,body.role-tecnico .titolare-only{display:none!important}
 .rolebar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
 .rolebar select{padding:8px;border-radius:8px}
 .clientresult{width:100%;text-align:left;cursor:pointer}
@@ -211,11 +212,12 @@ body.role-segretaria .internal,body.role-segretaria .internal-col,body.role-segr
 
   <main>
     <div class="proto-banner" role="note"><b>Prototipo:</b> i dati sono salvati <b>solo in questo browser</b> (questo telefono/computer), non su un server. Se cambi dispositivo o cancelli i dati del browser, non li ritrovi.
-    <button class="btn ghost small internal" id="btnResetDati" type="button">Ripristina esempi</button>
+    <button class="btn ghost small titolare-only" id="btnResetDati" type="button">Ripristina esempi</button>
     <div class="rolebar"><label><b>Ruolo (demo, senza password):</b>
-    <select id="ruoloSel" aria-label="Ruolo demo"><option value="tecnico">Tecnico / amministratore — vede tutto</option><option value="segretaria">Segretaria — niente margini e costi interni</option></select></label>
-    <span>Il login vero con password richiede il server.</span></div>
-<div class="internal" id="backupBox"><b>Backup dati (solo tecnico):</b> il file contiene anche costi interni e margini: non inviarlo a clienti o segretaria.
+    <select id="ruoloSel" aria-label="Ruolo demo"><option value="titolare">Titolare — vede e modifica tutto</option><option value="tecnico">Tecnico — vede i costi del documento, non li modifica</option><option value="segretaria">Segretaria — niente margini e costi interni</option></select></label>
+    <label class="titolare-only"><b>Limite sconto segretaria %</b> <input type="number" id="scontoLimite" min="0" max="100" step="1" value="10" style="width:84px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--panel2)"></label>
+    <span>Il login vero con password richiede il server. Finché non c'è il server la protezione è solo visiva.</span></div>
+<div class="titolare-only" id="backupBox"><b>Backup dati (solo titolare):</b> il file contiene anche costi interni e margini: non inviarlo a clienti o segretaria.
 <button class="btn ghost small" id="btnBackup" type="button">Scarica backup</button>
 <label class="btn ghost small" for="fileRipristino" style="cursor:pointer">Ripristina da backup</label>
 <input type="file" id="fileRipristino" accept=".json,application/json" hidden>
@@ -399,7 +401,7 @@ body.role-segretaria .internal,body.role-segretaria .internal-col,body.role-segr
         <div class="row3">
           <label class="f">IVA<select id="qIva"><option value="10" selected>10% — ristrutturazione / manutenzione</option><option value="22">22% — ordinaria</option></select></label>
           <label class="f">Validità preventivo (giorni)<input type="number" id="qValidita" value="30" min="1" step="1"></label>
-          <label class="f">Sconto sul totale % (0–100)<input type="number" id="qSconto" value="0" min="0" max="100" step="1"></label>
+          <label class="f">Sconto sul totale % (0–100)<input type="number" id="qSconto" value="0" min="0" max="100" step="1"><small id="scontoNota"></small></label>
         </div>
         <p class="hint" style="margin:0"><b>Attenzione IVA 10%:</b> per caldaie e climatizzatori può avere limiti legati ai «beni significativi». Prima di inviare il preventivo, verifica l’aliquota corretta con il commercialista.</p>
       </div>
@@ -408,7 +410,7 @@ body.role-segretaria .internal,body.role-segretaria .internal-col,body.role-segr
         <div class="step"><div class="no">4</div><h2>Preventivo calcolato</h2></div>
         <p class="hint">Per ogni pezzo vedi da quale fornitore conviene prenderlo. Al cliente va solo la copia pulita, senza costi e fornitori.</p>
         <div class="tablewrap"><table>
-          <thead><tr><th>Voce</th><th class="r">Qtà</th><th class="internal-col">Conviene da</th><th class="r internal-col">Costo</th><th class="r">Prezzo cliente</th></tr></thead>
+          <thead><tr><th>Voce</th><th class="r">Qtà</th><th class="internal-col supplier-col">Conviene da</th><th class="r internal-col">Costo</th><th class="r">Prezzo cliente</th></tr></thead>
           <tbody id="quoteLines"></tbody>
         </table></div>
         <div class="totals" id="quoteTotals"></div>
@@ -679,7 +681,8 @@ var clients = [
   {nome:"Bar Centrale (esempio)", cf:"PIVA bar (esempio)", tel:"+393335554443", indirizzo:"Da definire",
    impianti:["Climatizzatore 24.000 BTU"], contratti:["Manutenzione climatizzatore"], messaggi:[]}
 ];
-var ruolo = "tecnico";
+var ruolo = "titolare";
+var scontoLimite = 10; /* limite sconto per la segretaria, scelto dal titolare (demo) */
 
 var quotes = [
   {id:1, cliente:"Condominio Via Bari 22 (esempio)", tipo:"Sostituzione caldaia", stato:"Inviato",
@@ -736,7 +739,7 @@ var STORE_KEY="gestioneAiAziendaV2";
 function saveState(){
   try{
     var state={suppliers:suppliers, quoteSeq:quoteSeq,
-      prices:{}, quotes:quotes, clients:clients, ruolo:ruolo, appointments:appointments,
+      prices:{}, quotes:quotes, clients:clients, ruolo:ruolo, scontoLimite:scontoLimite, appointments:appointments,
       invoices:invoices.map(function(i){ var c=Object.assign({},i); if(c.scadenza) c.scadenza=iso(new Date(c.scadenza)); return c; }),
       deadlines:deadlines.map(function(d){ var c=Object.assign({},d); c.data=iso(new Date(d.data)); return c; }),
       lastUpdate:($("lastUpdate")?$("lastUpdate").value:"")};
@@ -752,7 +755,8 @@ function loadState(){
     if(st.prices) Object.keys(st.prices).forEach(function(k){ if(catalog[k]&&Array.isArray(st.prices[k])) catalog[k].prices=st.prices[k].map(function(v){return clamp(v,0);}); });
     if(Array.isArray(st.quotes)) quotes=st.quotes;
     if(Array.isArray(st.clients)&&st.clients.length) clients=st.clients;
-    if(st.ruolo==="segretaria"||st.ruolo==="tecnico") ruolo=st.ruolo;
+    if(st.ruolo==="segretaria"||st.ruolo==="tecnico"||st.ruolo==="titolare") ruolo=st.ruolo;
+    if(typeof st.scontoLimite==="number"&&isFinite(st.scontoLimite)) scontoLimite=clamp(st.scontoLimite,0,100);
     if(st.quoteSeq) quoteSeq=st.quoteSeq;
     if(Array.isArray(st.appointments)) appointments=st.appointments;
     if(Array.isArray(st.invoices)) invoices=st.invoices.map(function(i){ if(i.scadenza) i.scadenza=new Date(i.scadenza+"T09:00:00"); return i; });
@@ -785,7 +789,7 @@ function copyText(text, noticeId, okMsg){
 /* ============ navigazione ============ */
 var pages=document.querySelectorAll("section.page");
 function go(page){
-  if(page==="fornitori" && ruolo==="segretaria") page="oggi";
+  if(page==="fornitori" && ruolo!=="titolare") page="oggi";
   pages.forEach(function(s){ s.classList.toggle("active", s.id==="page-"+page); });
   document.querySelectorAll(".navbtn").forEach(function(b){
     if(b.dataset.page===page) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current");
@@ -812,6 +816,11 @@ function setType(t){
 $("tipoCaldaia").addEventListener("click",function(){ setType("caldaia"); });
 $("tipoClima").addEventListener("click",function(){ setType("clima"); });
 
+function scontoCorrente(){
+  var s=clamp($("qSconto").value,0,100);
+  if(ruolo==="segretaria" && s>scontoLimite) s=scontoLimite;
+  return s;
+}
 function currentQuoteData(){
   var lines=[], extra=[];
   if(quoteType==="caldaia"){
@@ -855,7 +864,7 @@ function currentQuoteData(){
     tipo: quoteType==="caldaia" ? "Sostituzione caldaia" : "Climatizzatore "+$("qClima").selectedOptions[0].text.replace("Split ",""),
     lines:lines, extra:extra,
     ore:num("qOre"), tariffa:num("qTariffa"), ricarico:num("qRicarico"),
-    iva:parseFloat($("qIva").value), sconto:clamp($("qSconto").value,0,100), validita:Math.max(1,num("qValidita")||30)
+    iva:parseFloat($("qIva").value), sconto:scontoCorrente(), validita:Math.max(1,num("qValidita")||30)
   };
 }
 
@@ -888,12 +897,12 @@ function computeQuote(q){
 function renderQuote(){
   var q=currentQuoteData(), c=computeQuote(q);
   var html=c.rows.map(function(r){
-    return "<tr><td>"+esc(r.name)+"</td><td class='r num' data-label='Quantità'>"+r.qty+" "+esc(r.unit)+"</td><td class='internal-col' data-label='Conviene da'>"+esc(r.supplier)+
+    return "<tr><td>"+esc(r.name)+"</td><td class='r num' data-label='Quantità'>"+r.qty+" "+esc(r.unit)+"</td><td class='internal-col supplier-col' data-label='Conviene da'>"+(ruolo==="titolare"?esc(r.supplier):"—")+
       "</td><td class='r num internal-col' data-label='Costo'>"+eur(r.costo)+"</td><td class='r num' data-label='Prezzo cliente'>"+eur(r.prezzo)+"</td></tr>";
   }).join("");
-  html+="<tr><td>Manodopera squadra ("+q.ore+" h<span class='internal'> × "+eur(q.tariffa)+"</span>)</td><td class='r num' data-label='Quantità'>"+q.ore+" h</td><td class='internal-col' data-label='Conviene da'>—</td><td class='r num internal-col' data-label='Costo'>—</td><td class='r num' data-label='Prezzo cliente'>"+eur(c.manodopera)+"</td></tr>";
+  html+="<tr><td>Manodopera squadra ("+q.ore+" h<span class='internal-field'> × "+eur(q.tariffa)+"</span>)</td><td class='r num' data-label='Quantità'>"+q.ore+" h</td><td class='internal-col supplier-col' data-label='Conviene da'>—</td><td class='r num internal-col' data-label='Costo'>—</td><td class='r num' data-label='Prezzo cliente'>"+eur(c.manodopera)+"</td></tr>";
   q.extra.forEach(function(e){
-    html+="<tr><td>"+esc(e.name)+"</td><td class='r num' data-label='Quantità'>1</td><td class='internal-col' data-label='Conviene da'>—</td><td class='r num internal-col' data-label='Costo'>—</td><td class='r num' data-label='Prezzo cliente'>"+eur(e.price)+"</td></tr>";
+    html+="<tr><td>"+esc(e.name)+"</td><td class='r num' data-label='Quantità'>1</td><td class='internal-col supplier-col' data-label='Conviene da'>—</td><td class='r num internal-col' data-label='Costo'>—</td><td class='r num' data-label='Prezzo cliente'>"+eur(e.price)+"</td></tr>";
   });
   $("quoteLines").innerHTML=html;
   var t="<div class='line internal'><span>Costo materiali (interno, non mostrare al cliente)</span><span class='num'>"+eur(c.costoMat)+"</span></div>";
@@ -978,6 +987,11 @@ function renderSuppliers(){
   document.querySelectorAll("[data-price]").forEach(function(inp){
     inp.addEventListener("change",function(){
       var parts=inp.dataset.price.split(":"), key=parts[0], i=+parts[1];
+      if(ruolo!=="titolare"){
+        inp.value=catalog[key].prices[i];
+        showNotice("supNotice","<b>Solo il titolare</b> può modificare i prezzi dei fornitori.");
+        return;
+      }
       var v=parseFloat(String(inp.value).replace(",","."));
       if(inp.value.trim()===""||isNaN(v)||v<0){
         inp.value=catalog[key].prices[i];
@@ -1320,7 +1334,7 @@ function renderOggi(){
       sub:q.tipo+" · "+eur(computeQuote(q).totale)+": se sono passati alcuni giorni, richiama il cliente", page:"preventivi"});
   });
   var last=$("lastUpdate").value?new Date($("lastUpdate").value+"T09:00:00"):null;
-  if(last && ruolo==="tecnico"){
+  if(last && ruolo==="titolare"){
     var next=addMonths(last,6), dd=Math.ceil((next-new Date())/86400000);
     if(dd<=30) tasks.push({urgent:dd<0, title:"Aggiornamento prezzi fornitori (ogni 6 mesi)",
       sub:dd<0?"Scaduto da "+Math.abs(dd)+" giorni: invia l’email già pronta":"Tra "+dd+" giorni: l’email ai fornitori è già pronta",
@@ -1353,6 +1367,7 @@ function renderOggi(){
 
 [0,1,2].forEach(function(i){
   $("supName"+i).addEventListener("change",function(){
+    if(ruolo!=="titolare"){ $("supName"+i).value=suppliers[i]; return; }
     suppliers[i]=$("supName"+i).value.trim()||("Fornitore "+(i+1));
     renderSuppliers(); renderQuote(); renderQuoteList(); renderEmail(); saveState();
   });
@@ -1392,7 +1407,7 @@ function renderClientDetail(nome){
   function prevGroup(stato,titolo){
     var g=qs.filter(function(q){return q.stato===stato;});
     return "<h3>"+titolo+" ("+g.length+")</h3>"+listOrEmpty(g,function(q){
-      return "<div class='listitem'><div class='grow'><b>"+esc(q.tipo)+"</b><span>Totale "+eur(computeQuote(q).totale)+" IVA inclusa</span></div><span class='pill grey'>"+esc(q.stato)+"</span></div>";});
+      return "<div class='listitem'><div class='grow'><b>"+esc(q.tipo)+"</b><span>Totale "+eur(computeQuote(q).totale)+" IVA inclusa</span></div><span class='pill grey'>"+esc(q.stato)+"</span><button class='btn ghost small' type='button' data-scarica-prev='"+q.id+"'>Scarica</button></div>";});
   }
   box.innerHTML="<div class='card'><h2>Scheda cliente — "+esc(c.nome)+"</h2>"+
     "<p class='hint'>Codice fiscale: "+esc(c.cf||"da inserire")+" · Telefono: "+esc(c.tel||"da inserire")+" · Indirizzo: "+esc(c.indirizzo||"da inserire")+"</p>"+
@@ -1403,12 +1418,25 @@ function renderClientDetail(nome){
     "</div><div>"+prevGroup("Bozza","Preventivi in sospeso (bozze)")+prevGroup("Inviato","Preventivi in sospeso (inviati)")+
     prevGroup("Accettato","Preventivi accettati")+prevGroup("Rifiutato","Preventivi rifiutati")+
     "<h3>Appuntamenti</h3>"+listOrEmpty(aps,function(a){return "<div class='listitem'><div class='grow'><b>"+esc(a.data)+" "+esc(a.inizio)+"–"+esc(a.fine)+" · "+esc(a.tipo)+"</b><span>"+esc(a.indirizzo||"")+" · Tecnico: "+esc(a.tecnico||"Da assegnare")+"</span></div></div>";})+
-    "<h3>Fatture</h3>"+listOrEmpty(invs,function(i){return "<div class='listitem'><div class='grow'><b>Fattura "+esc(i.n)+" — "+esc(i.desc)+"</b><span>"+eur(invoiceTotal(i))+"</span></div><span class='pill grey'>"+esc(i.stato)+"</span></div>";})+
+    "<h3>Fatture</h3>"+listOrEmpty(invs,function(i){return "<div class='listitem'><div class='grow'><b>Fattura "+esc(i.n)+" — "+esc(i.desc)+"</b><span>"+eur(invoiceTotal(i))+"</span></div><span class='pill grey'>"+esc(i.stato)+"</span><button class='btn ghost small' type='button' data-scarica-fatt='"+esc(i.n)+"'>Scarica</button></div>";})+
     "</div></div>"+
     "<h3>Storico messaggi (email / WhatsApp)</h3>"+
     (c.messaggi.length?listOrEmpty(c.messaggi,function(m){return "<div class='listitem'><div class='grow'><b>"+esc(m.canale)+"</b><span>"+esc(m.testo)+"</span></div></div>";})
       :"<p class='empty'>Nessun messaggio registrato. Il collegamento vero Gmail/WhatsApp richiede server e numero aziendale: vedi proposta in TASK.md.</p>")+
-    "<p class='hint'>Proposte di nuovo appuntamento da email/WhatsApp, accettazione segretaria/tecnico e conferma sullo stesso canale: attivi solo dopo server + Gmail/WhatsApp Business approvati.</p></div>";
+    "<p class='hint'>Proposte di nuovo appuntamento da email/WhatsApp, accettazione segretaria/tecnico e conferma sullo stesso canale: attivi solo dopo server + Gmail/WhatsApp Business approvati.</p>"+
+    "<p class='hint'>Pulsante «Scarica» su preventivi e fatture: crea il PDF per il cliente nella cartella Download con nome fisso (Preventivo_Cognome_data.pdf, Fattura_Cognome_data.pdf). Non contiene costi interni, margini né fornitori.</p></div>";
+  box.querySelectorAll("[data-scarica-prev]").forEach(function(b){
+    b.addEventListener("click",function(){
+      var q=quotes.filter(function(x){return String(x.id)===String(b.dataset.scaricaPrev);})[0]; if(!q) return;
+      scaricaFile(nomeFileCliente("Preventivo",q.cliente), pdfDaTesto("Preventivo",righePreventivoCliente(q,computeQuote(q))));
+    });
+  });
+  box.querySelectorAll("[data-scarica-fatt]").forEach(function(b){
+    b.addEventListener("click",function(){
+      var inv=invoices.filter(function(x){return x.n===b.dataset.scaricaFatt;})[0]; if(!inv) return;
+      scaricaFile(nomeFileCliente("Fattura",inv.cliente), pdfDaTesto("Fattura",righeFatturaCliente(inv)));
+    });
+  });
 }
 function renderClienti(){
   var q=normTxt($("clientSearch").value);
@@ -1427,15 +1455,45 @@ function renderClienti(){
 }
 $("clientSearch").addEventListener("input",renderClienti);
 
-/* ============ ruolo demo segretaria/tecnico ============ */
+/* ============ ruolo demo: titolare / tecnico / segretaria ============ */
 function applyRole(){
   document.body.classList.toggle("role-segretaria", ruolo==="segretaria");
+  document.body.classList.toggle("role-tecnico", ruolo==="tecnico");
   $("ruoloSel").value=ruolo;
-  $("navFornitori").style.display = ruolo==="segretaria" ? "none" : "";
-  if(ruolo==="segretaria" && $("page-fornitori").classList.contains("active")) go("oggi");
+  $("navFornitori").style.display = ruolo==="titolare" ? "" : "none";
+  if(ruolo!=="titolare" && $("page-fornitori").classList.contains("active")) go("oggi");
+  /* il tecnico vede i costi/prezzi del documento ma non li modifica */
+  ["qTariffa","qRicarico","qSconto","qClimaPrezzo"].forEach(function(id){
+    var el=$(id); if(el) el.disabled = (ruolo==="tecnico");
+  });
+  /* la segretaria può scontare solo entro il limite scelto dal titolare */
+  $("qSconto").max = ruolo==="segretaria" ? scontoLimite : 100;
+  if(ruolo==="segretaria" && clamp($("qSconto").value,0,100) > scontoLimite) $("qSconto").value = scontoLimite;
+  $("scontoNota").textContent = ruolo==="segretaria"
+    ? "Puoi applicare al massimo "+scontoLimite+"% (limite scelto dal titolare)."
+    : (ruolo==="tecnico" ? "Solo il titolare può applicare sconti." : "");
+  $("scontoLimite").value = scontoLimite;
+  renderQuote();
+}
+function setScontoLimite(v){
+  scontoLimite=clamp(v,0,100);
+  if($("scontoLimite").value!=scontoLimite) $("scontoLimite").value=scontoLimite;
 }
 $("ruoloSel").addEventListener("change",function(){
   ruolo=$("ruoloSel").value; applyRole(); renderOggi(); saveState();
+});
+$("scontoLimite").addEventListener("change",function(){
+  if(ruolo!=="titolare"){ $("scontoLimite").value=scontoLimite; return; }
+  setScontoLimite($("scontoLimite").value);
+  applyRole(); saveState();
+  showNotice("prevNotice","<b>Limite sconto segretaria aggiornato:</b> massimo "+scontoLimite+"%.");
+});
+$("qSconto").addEventListener("change",function(){
+  if(ruolo==="segretaria" && clamp($("qSconto").value,0,100) > scontoLimite){
+    $("qSconto").value=scontoLimite;
+    renderQuote();
+    showNotice("prevNotice","<b>Sconto ridotto al limite:</b> la segretaria può applicare al massimo "+scontoLimite+"% (limite scelto dal titolare).");
+  }
 });
 
 /* ============ avvio ============ */
@@ -1450,7 +1508,7 @@ document.querySelectorAll("input[type=number]").forEach(function(inp){
   });
 });
 $("btnResetDati").addEventListener("click",function(){
-  if(ruolo!=="tecnico"){ alert("Solo il tecnico può ripristinare i dati di esempio."); return; }
+  if(ruolo!=="titolare"){ alert("Solo il titolare può ripristinare i dati di esempio."); return; }
   if(!confirm("Ripristinare i dati di esempio?\n\nATTENZIONE: tutti i dati salvati in questo browser (clienti, preventivi, fatture, agenda, scadenze) verranno CANCELLATI. Prima, se ti servono, scarica un backup. Procedo?")) return;
   try{ localStorage.removeItem(STORE_KEY); }catch(e){}
   location.reload();
@@ -1471,7 +1529,7 @@ function scaricaFile(nome, contenuto, tipo){
 }
 function statoCorrente(){
   var st={formato:"gestione-ai-azienda-backup", versione:1, creato:new Date().toISOString(),
-    suppliers:suppliers, quoteSeq:quoteSeq, prices:{}, quotes:quotes, clients:clients, ruolo:ruolo,
+    suppliers:suppliers, quoteSeq:quoteSeq, prices:{}, quotes:quotes, clients:clients, ruolo:ruolo, scontoLimite:scontoLimite,
     appointments:appointments,
     invoices:invoices.map(function(i){var c=Object.assign({},i); if(c.scadenza)c.scadenza=iso(new Date(c.scadenza)); return c;}),
     deadlines:deadlines.map(function(d){var c=Object.assign({},d); c.data=iso(new Date(d.data)); return c;}),
@@ -1489,7 +1547,8 @@ function validaBackup(st){
   function dataOk(v){ return typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!isNaN(new Date(v+"T09:00:00"))&&iso(new Date(v+"T09:00:00"))===v; }
   if(st.suppliers!==undefined&&(!Array.isArray(st.suppliers)||st.suppliers.length!==3||!st.suppliers.every(strOk)))
     return "elenco fornitori non valido";
-  if(st.ruolo!==undefined&&st.ruolo!=="tecnico"&&st.ruolo!=="segretaria") return "ruolo non valido";
+  if(st.ruolo!==undefined&&st.ruolo!=="tecnico"&&st.ruolo!=="segretaria"&&st.ruolo!=="titolare") return "ruolo non valido";
+  if(st.scontoLimite!==undefined&&!numOk(st.scontoLimite,0,100)) return "limite sconto segretaria non valido";
   if(st.quoteSeq!==undefined&&!numOk(st.quoteSeq,1)) return "numerazione preventivi non valida";
   if(st.lastUpdate&&!dataOk(st.lastUpdate)) return "data ultimo aggiornamento prezzi non valida";
   for(var k in st.prices){
@@ -1534,13 +1593,13 @@ function validaBackup(st){
   return "";
 }
 $("btnBackup").addEventListener("click",function(){
-  if(ruolo!=="tecnico"){showNotice("backupNotice","<b>Solo il tecnico</b> può scaricare il backup: contiene costi interni.");return;}
+  if(ruolo!=="titolare"){showNotice("backupNotice","<b>Solo il titolare</b> può scaricare il backup: contiene costi interni.");return;}
   scaricaFile("backup-gestione-ai-"+iso(new Date())+".json",JSON.stringify(statoCorrente(),null,2),"application/json");
   showNotice("backupNotice","<b>Backup scaricato.</b> Conservalo in un posto sicuro: contiene costi interni e margini.");
 });
 $("fileRipristino").addEventListener("change",function(ev){
   var f=ev.target.files[0]; ev.target.value=""; if(!f)return;
-  if(ruolo!=="tecnico"){showNotice("backupNotice","<b>Solo il tecnico</b> può ripristinare un backup.");return;}
+  if(ruolo!=="titolare"){showNotice("backupNotice","<b>Solo il titolare</b> può ripristinare un backup.");return;}
   f.text().then(function(txt){
     var st; try{st=JSON.parse(txt);}catch(e){showNotice("backupNotice","<b>File non valido:</b> non è un file di backup leggibile. Niente è stato cambiato.");return;}
     var err=validaBackup(st);
@@ -1604,6 +1663,7 @@ document.addEventListener("click",function(ev){
   if(id==="btnSalvaPrev"){
     if(!importoValido($("qOre").value)) blocca("prevNotice","<b>Ore da correggere:</b> scrivi le ore di lavoro come numero, es. 12 oppure 6,5. Preventivo non salvato.");
     else if(!importoValido($("qSconto").value)||+$("qSconto").value>100) blocca("prevNotice","<b>Sconto da correggere:</b> deve essere tra 0 e 100 (%). Preventivo non salvato.");
+    else if(ruolo==="segretaria" && +$("qSconto").value>scontoLimite) blocca("prevNotice","<b>Sconto troppo alto:</b> la segretaria può applicare al massimo "+scontoLimite+"% (limite scelto dal titolare). Preventivo non salvato.");
   }
 },true);
 /* ---- D: import Excel/CSV ---- */
@@ -1807,6 +1867,24 @@ function righePreventivoCliente(q,c){
     "Eventuali opere murarie o adeguamenti non indicati verranno concordati prima dell'intervento.");
   return r;
 }
+function cognomeFile(nome){
+  var t=String(nome||"").replace(/\(esempio\)/gi,"").trim().split(/\s+/);
+  var c=(t[t.length-1]||"Cliente").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9]/g,"")||"Cliente";
+  return c.charAt(0).toUpperCase()+c.slice(1);
+}
+function nomeFileCliente(tipo,nome){ return tipo+"_"+cognomeFile(nome)+"_"+iso(new Date())+".pdf"; }
+function righeFatturaCliente(inv){
+  var cli=clients.filter(function(c){return c.nome===inv.cliente;})[0];
+  var righe=["DOCUMENTO DI PROVA — NON E' UNA FATTURA FISCALE","",
+    "Fattura n. "+inv.n+" (anteprima)","Cliente: "+inv.cliente];
+  if(cli&&cli.cf)righe.push("Codice fiscale / P.IVA: "+cli.cf.replace(/\s*\(esempio\)/i,""));
+  if(cli&&cli.indirizzo)righe.push("Indirizzo: "+cli.indirizzo);
+  righe.push("","Descrizione: "+inv.desc,"Stato: "+inv.stato,"",
+    "TOTALE IVA inclusa: "+eur(invoiceTotal(inv)),"",
+    "Anteprima generata dal prototipo con dati di prova:",
+    "la fattura vera va emessa dal programma di fatturazione elettronica.");
+  return righe;
+}
 function mostraAnteprimaPdf(boxId,titolo,righe,nomeFile){
   var box=$(boxId);
   box.innerHTML="<p><b>Anteprima per il cliente</b> (controllala: non contiene costi interni, margini né fornitori)</p>"+
@@ -1827,16 +1905,7 @@ function aggiornaFattPdfSel(){
 }
 $("btnPdfFatt").addEventListener("click",function(){
   var inv=invoices[+$("fattPdfSel").value]; if(!inv)return;
-  var cli=clients.filter(function(c){return c.nome===inv.cliente;})[0];
-  var righe=["DOCUMENTO DI PROVA — NON E' UNA FATTURA FISCALE","",
-    "Fattura n. "+inv.n+" (anteprima)","Cliente: "+inv.cliente];
-  if(cli&&cli.cf)righe.push("Codice fiscale / P.IVA: "+cli.cf.replace(/\s*\(esempio\)/i,""));
-  if(cli&&cli.indirizzo)righe.push("Indirizzo: "+cli.indirizzo);
-  righe.push("","Descrizione: "+inv.desc,"Stato: "+inv.stato,"",
-    "TOTALE IVA inclusa: "+eur(invoiceTotal(inv)),"",
-    "Anteprima generata dal prototipo con dati di prova:",
-    "la fattura vera va emessa dal programma di fatturazione elettronica.");
-  mostraAnteprimaPdf("fattPdfAnteprima","Fattura",righe,"fattura-anteprima-"+inv.n.replace("/","-")+".pdf");
+  mostraAnteprimaPdf("fattPdfAnteprima","Fattura",righeFatturaCliente(inv),"fattura-anteprima-"+inv.n.replace("/","-")+".pdf");
 });
 /* ---- B1: WhatsApp testo pronto ---- */
 function aggiornaWaClienti(){
