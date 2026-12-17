@@ -71,7 +71,7 @@ Gianmarco ha approvato A–H il 2026-12-16 con ordine F-D-G-E-B1-H e preparazion
 Prove: suite jsdom 36/36 (F-D-G-E-B1, regressioni preventivo congelato/sconto, download+ripristino backup da file), PDF preventivo/fattura aperti e renderizzati senza costi interni. Solo dati di prova.
 
 ## Proposte modifiche ruoli e funzionamento — verifica 2026-12-16 (DA APPROVARE, NON ESEGUIRE)
-Stato: proposte consigliate da Muse dopo verifica funzionamento/ruoli. **Non sono approvate e non vanno eseguite** finché Gianmarco non le approva una per una o in blocco. Limiti invariati: nessuna spesa/attivazione (server, Supabase, API, numeri, Gmail reale) senza suo sì esplicito dopo costi di avvio/mantenimento dichiarati; solo dati di prova; mai costi interni/margine/fornitori a cliente, segretaria o tecnico (solo titolare).
+Stato: proposte consigliate da Muse dopo verifica funzionamento/ruoli. **Non sono approvate e non vanno eseguite** finché Gianmarco non le approva una per una o in blocco. Limiti invariati: nessuna spesa/attivazione (server, Supabase, API, numeri, Gmail reale) senza suo sì esplicito dopo costi di avvio/mantenimento dichiarati; solo dati di prova; mai costi interni/margine a cliente o segretaria; tecnico vede costi/prezzi del documento ma non li modifica, niente margine/fornitori/listini salvo diversa decisione di Gianmarco (regola decisa 2026-12-17).
 
 Principio: **titolare decide e approva; segretaria prepara, organizza e comunica; tecnico esegue, rileva e certifica il lavoro tecnico.** Oggi esistono solo 2 ruoli demo senza password (Tecnico/amministratore, Segretaria), cambiabili liberamente: protezione solo visiva, non reale.
 
@@ -90,7 +90,8 @@ Legenda: Sì=può; Prepara=bozza, serve approvazione; Vede=sola lettura; No=non 
 | Unisci doppioni/elimina cliente | Sì | Propone | No |
 | Impianti dati tecnici/F-Gas | Sì | Vede/inserisce dati forniti | Crea/aggiorna/valida |
 | Preventivo bozza guidata | Sì | Sì | Quantità tecniche sopralluogo |
-| Costi fornitori/margine/tariffa/ricarico | Sì | No | No |
+| Costi/prezzi documento | Sì | No costi interni/margine | Vede, non modifica |
+| Margine/fornitori/listini/tariffa/ricarico | Sì | No | No, salvo diversa decisione |
 | Prezzo macchina manuale | Sì | No | Propone, titolare approva |
 | Sconto | Sì | Solo entro limite titolare | No |
 | Approva/invia preventivo cliente | Sì | Invia solo se approvato | No |
@@ -111,7 +112,7 @@ Legenda: Sì=può; Prepara=bozza, serve approvazione; Vede=sola lettura; No=non 
 
 ### Priorità 0 — prima di dati veri
 1. Tre ruoli veri login nominativo Titolare/Segretaria/Tecnico, sessione, ruolo assegnato dal titolare (richiede decisione server/Supabase: costi prima, nessun account senza sì).
-2. Permessi lato server: costi/margini/tariffa/ricarico non devono arrivare al browser segretaria/tecnico (CSS non basta).
+2. Permessi lato server: costi interni/margine non devono arrivare al browser segretaria; al tecnico arrivano solo costi/prezzi documento in sola lettura, non margine/fornitori/listini/tariffa/ricarico salvo diversa decisione (CSS non basta).
 3. Bloccare campi economici segretaria: tariffa/ricarico/prezzo macchina/listini bloccati; sconto con limite configurabile e approvazione sopra soglia.
 4. Stati controllati: Preventivo Bozza→Da approvare→Approvato→Inviato→Accettato/Rifiutato/Scaduto (accettato non torna bozza, solo nuova versione titolare); Fattura Preparata→Emessa→Pagata/Parziale/Scaduta/Annullata; Appuntamento Da confermare→Confermato→In corso→Completato/Annullato/Assente; Scadenza Da richiamare→Fissata→Eseguita/Chiusa con motivo.
 5. Audit log non modificabile: utente, data/ora, prima/dopo, motivo per azioni delicate.
@@ -146,5 +147,5 @@ Passi:
 2. Dopo la scelta server/Supabase: allegati salvati nella scheda cliente, condivisi tra segretaria e tecnico.
 3. Facoltativo: collegamento a un servizio di fatturazione elettronica, solo con costi dichiarati e approvazione di Gianmarco.
 
-Ruoli: segretaria prepara e allega; titolare vede tutto; il tecnico vede i costi ma non li modifica.
+Ruoli: segretaria prepara e allega; titolare vede tutto; il tecnico vede i costi ma non li modifica, perché consegnando la fattura li vedrebbe comunque (decisione Gianmarco 2026-12-17). Resta escluso margine/fornitori/listini salvo diversa decisione; cliente/segretaria mai costi interni/margine.
 Fino all'approvazione l'invio elettronico resta alla segreteria, con il suo programma attuale.
