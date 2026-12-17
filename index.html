@@ -1664,6 +1664,8 @@ document.addEventListener("click",function(ev){
     if(!importoValido($("qOre").value)) blocca("prevNotice","<b>Ore da correggere:</b> scrivi le ore di lavoro come numero, es. 12 oppure 6,5. Preventivo non salvato.");
     else if(!importoValido($("qSconto").value)||+$("qSconto").value>100) blocca("prevNotice","<b>Sconto da correggere:</b> deve essere tra 0 e 100 (%). Preventivo non salvato.");
     else if(ruolo==="segretaria" && +$("qSconto").value>scontoLimite) blocca("prevNotice","<b>Sconto troppo alto:</b> la segretaria può applicare al massimo "+scontoLimite+"% (limite scelto dal titolare). Preventivo non salvato.");
+    else if(ruolo==="tecnico" && +$("qSconto").value>0) blocca("prevNotice","Sconto non consentito: lo sconto lo decide il titolare. Preventivo non salvato.");
+    else if(ruolo!=="titolare" && (+$("qTariffa").value!==55 || +$("qRicarico").value!==25)) blocca("prevNotice","Tariffa oraria e ricarico non consentiti: li decide il titolare. Preventivo non salvato.");
   }
 },true);
 /* ---- D: import Excel/CSV ---- */
